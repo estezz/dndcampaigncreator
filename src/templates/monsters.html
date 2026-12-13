@@ -1,5 +1,15 @@
-<div id="monsters" class="section" clickable="true">
-    <h2>8. Monsters</h2>
+{% macro format_mod(score) -%}
+    {%- set mod = (score - 10) // 2 -%}
+    {%- if mod >= 0 %}+{{ mod }}{% else %}{{ mod }}{% endif -%}
+{%- endmacro %}
+{% macro format_signed(val) -%}
+    {%- if val >= 0 %}+{{ val }}{% else %}{{ val }}{% endif -%}
+{%- endmacro %}
+<div id="monsters" class="section">
+    <div class="section-header">
+        <h2>8. Monsters</h2>
+        <button type="button" class="edit-section-btn" data-section-id="monsters" data-section-label="8. Monsters">Edit</button>
+    </div>
     <div class="grid-2">
         {% for monster in monsters %}
 
@@ -9,27 +19,29 @@
             <div class="creature-heading">
                 <h1>{{monster.name}}</h1>
                 <h2>{{monster.description}}</h2>
+                {% if monster.image and monster.image.url %}
                 <img src="{{monster.image.url}}" alt="{{monster.name}}" class="center" width="80%" />
+                {% endif %}
             </div>
 
             <hr class="tapered-rule">
 
             <div class="top-stats">
                 <div class="property-line">
-                    <h4>{{monster.stats.AC}} (AC)</h4>
-                    <p>15 (natural armor)</p>
+                    <h4>Armor Class</h4>
+                    <p>{{monster.stats.AC}}</p>
                 </div>
                 <div class="property-line">
-                    <h4>{{monster.stats.HP}} (HP)</h4>
-                    <p>45</p>
+                    <h4>Hit Points</h4>
+                    <p>{{monster.stats.HP}}</p>
                 </div>
                 <div class="property-line">
                     <h4>Speed</h4>
-                    <p>{{monster.stats.Speed}} ft - {{monster.stats.Swim}} ft swim.</p>
+                    <p>{{monster.stats.Speed}} ft{% if monster.stats.Swim and monster.stats.Swim > 0 %}, swim {{monster.stats.Swim}} ft{% endif %}</p>
                 </div>
                 <div class="property-line">
                     <h4>Initiative</h4>
-                    <p>{{monster.stats.Initiative}}</p>
+                    <p>{{format_signed(monster.stats.Initiative)}}</p>
                 </div>
             </div>
 
@@ -38,27 +50,27 @@
             <div class="abilities">
                 <div>
                     <h4>STR</h4>
-                    <p>{{monster.stats.Str}} (+{{monster.stats.Str - 10}})</p>
+                    <p>{{monster.stats.Str}} ({{format_mod(monster.stats.Str)}})</p>
                 </div>
                 <div>
                     <h4>DEX</h4>
-                    <p>{{monster.stats.Dex}} (+{{monster.stats.Dex - 10}})</p>
+                    <p>{{monster.stats.Dex}} ({{format_mod(monster.stats.Dex)}})</p>
                 </div>
                 <div>
                     <h4>CON</h4>
-                    <p>{{monster.stats.Con}} (+{{monster.stats.Con - 10}})</p>
+                    <p>{{monster.stats.Con}} ({{format_mod(monster.stats.Con)}})</p>
                 </div>
                 <div>
                     <h4>INT</h4>
-                    <p>{{monster.stats.Int}} (+{{monster.stats.Int - 10}})</p>
+                    <p>{{monster.stats.Int}} ({{format_mod(monster.stats.Int)}})</p>
                 </div>
                 <div>
                     <h4>WIS</h4>
-                    <p>{{monster.stats.Wis}} (+{{monster.stats.Wis - 10}})</p>
+                    <p>{{monster.stats.Wis}} ({{format_mod(monster.stats.Wis)}})</p>
                 </div>
                 <div>
                     <h4>CHA</h4>
-                    <p>{{monster.stats.Cha}} (+{{monster.stats.Cha - 10}})</p>
+                    <p>{{monster.stats.Cha}} ({{format_mod(monster.stats.Cha)}})</p>
                 </div>
             </div>
 
@@ -67,11 +79,11 @@
             <div class="bottom-stats">
                 <div class="property-line">
                     <h4>Challenge</h4>
-                    <p>{{monster.stats.CR}}-{{monster.stats.XP}}(XP)</p>
+                    <p>{{monster.stats.CR}} ({{monster.stats.XP}} XP)</p>
                 </div>
                 <div class="property-line">
                     <h4>Proficiency Bonus</h4>
-                    <p>{{monster.stats.PB}}</p>
+                    <p>{{format_signed(monster.stats.PB)}}</p>
                 </div>
             </div>
             <div class="bottom-stats">

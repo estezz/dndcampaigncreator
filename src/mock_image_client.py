@@ -10,8 +10,9 @@ class MockImageClient(ImageGenerationInterface):
         """ This method returns static image data for testing"""
 
         image_dict = {}
-        for prompt in prompts:
-            image_dict[prompt] = "https://picsum.photos/200/300"
+        for item in prompts:
+            prompt_key = item["prompt"] if isinstance(item, dict) else item
+            image_dict[prompt_key] = "https://picsum.photos/200/300"
 
         return image_dict
     

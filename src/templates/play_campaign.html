@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play — {{ campaign_title }}</title>
+    <link rel="stylesheet" href="/play.css">
+</head>
+<body data-campaign-id="{{ campaign_id }}">
+    <header class="play-topbar">
+        <div class="play-topbar-left">
+            <a class="play-nav-btn" href="/campaigns/{{ campaign_id }}">&larr; View Campaign</a>
+            <a class="play-nav-btn play-nav-secondary" href="/">All Campaigns</a>
+        </div>
+        <div class="play-topbar-center">
+            <h1 class="play-campaign-title">{{ campaign_title }}</h1>
+            {% if campaign_setting %}
+            <p class="play-campaign-subtitle">{{ campaign_setting }}</p>
+            {% endif %}
+        </div>
+        <div class="play-topbar-right">
+            <button type="button" id="switchCharacterBtn" class="play-nav-btn play-nav-gold">Switch / Restart</button>
+        </div>
+    </header>
+
+    <div id="playGlobalError" class="play-alert-error" role="alert" style="display: none;"></div>
+
+    <!-- Character Picker Overlay (shown before session starts or when restarting) -->
+    <section id="characterSelectScreen" class="char-select-screen" style="display: none;">
+        <div class="char-select-card">
+            <h2>Choose Your Hero</h2>
+            <p class="char-select-intro">
+                Select the character you want to play. The AI Dungeon Master will narrate the adventure and control the rest of the party as your companions.
+            </p>
+            <div id="characterSelectGrid" class="char-select-grid"></div>
+            <div class="char-select-actions">
+                <button type="button" id="cancelSwitchBtn" class="play-btn play-btn-secondary" style="display: none;">Resume Current Session</button>
+                <button type="button" id="beginAdventureBtn" class="play-btn play-btn-primary" disabled>Begin Adventure</button>
+            </div>
+            <div id="startAdventureStatus" class="play-status-msg" style="display: none;">Summoning the Dungeon Master and setting the opening scene...</div>
+        </div>
+    </section>
+
+    <!-- Main 3-Column Play Workspace -->
+    <main id="playWorkspace" class="play-workspace" style="display: none;">
+        <!-- LEFT: Player Character, Quick Rollers & AI Companions -->
+        <aside class="play-col play-col-left" aria-label="Party and Character Sheet">
+            <section class="play-panel" id="activeHeroPanel">
+                <div class="panel-header">
+                    <h2>Your Character</h2>
+                    <span class="badge-player">Player</span>
+                </div>
+                <div id="activeHeroContent"></div>
+            </section>
+
+            <section class="play-panel" id="quickRollsPanel">
+                <div class="panel-header">
+                    <h2>Quick Rolls</h2>
+                    <select id="quickRollAdvantage" class="mini-select" aria-label="Roll mode">
+                        <option value="normal">Normal</option>
+                        <option value="advantage">Advantage</option>
+                        <option value="disadvantage">Disadvantage</option>
+                    </select>
+                </div>
+                <div id="abilityButtonsGrid" class="ability-roll-grid"></div>
+                <div id="attacksSpellsQuickList" class="quick-actions-list"></div>
+            </section>
+
+            <section class="play-panel" id="companionsPanel">
+                <div class="panel-header">
+                    <h2>Party Companions</h2>
+                    <span class="badge-ai">AI Controlled</span>
+                </div>
+                <div id="companionsList" class="companions-list"></div>
+            </section>
+        </aside>
+
+        <!-- CENTER: AI Dungeon Master Chronicle & Action Composer -->
+        <section class="play-col play-col-center" aria-label="Adventure Chronicle">
+            <div class="current-step-banner">
+                <span class="step-banner-label">Active Plot Step:</span>
+                <strong id="activeStepTitle">Loading...</strong>
+            </div>
+
+            <div id="chronicleFeed" class="chronicle-feed" aria-live="polite"></div>
+
+            <!-- Requested Check Banner (appears when AI DM calls for a roll) -->
+            <div id="pendingCheckBanner" class="pending-check-banner" style="display: none;">
+                <div class="pending-check-info">
+                    <span class="pending-check-badge">DM Roll Request</span>
+                    <strong id="pendingCheckLabel"></strong>
+                    <span id="pendingCheckReason" class="pending-check-reason"></span>
+                </div>
+                <button type="button" id="rollPendingCheckBtn" class="play-btn play-btn-gold">Roll &amp; Submit</button>
+            </div>
+
+            <!-- Suggested Action Chips -->
+            <div id="suggestedActionsBar" class="suggested-actions-bar" style="display: none;"></div>
+
+            <!-- Attached Roll Preview (if player rolled dice and wants to include it with action) -->
+            <div id="attachedRollBar" class="attached-roll-bar" style="display: none;">
+                <span id="attachedRollText"></span>
+                <button type="button" id="clearAttachedRollBtn" class="mini-btn" aria-label="Clear attached roll">&times;</button>
+            </div>
+
+            <form id="playerActionForm" class="action-composer">
+                <textarea
+                    id="playerActionInput"
+                    rows="2"
+                    placeholder="What do you do or say? (e.g., 'I inspect the withered roots carefully' or 'I draw my sword and challenge the cultist')"
+                ></textarea>
+                <div class="action-composer-footer">
+                    <span id="dmThinkingStatus" class="play-status-msg" style="display: none;">The Dungeon Master is narrating...</span>
+                    <button type="submit" id="sendActionBtn" class="play-btn play-btn-primary">Send Action</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- RIGHT: Tabletop Tools (Combat, Plot Progress, Dice, Reference & Notes) -->
+        <aside class="play-col play-col-right" aria-label="Tabletop Tools">
+            <div class="tool-tabs" role="tablist">
+                <button type="button" class="tool-tab active" data-tool-tab="combat" role="tab" aria-selected="true">Combat</button>
+                <button type="button" class="tool-tab" data-tool-tab="plot" role="tab" aria-selected="false">Plot</button>
+                <button type="button" class="tool-tab" data-tool-tab="dice" role="tab" aria-selected="false">Dice</button>
+                <button type="button" class="tool-tab" data-tool-tab="reference" role="tab" aria-selected="false">Ref &amp; Notes</button>
+            </div>
+
+            <!-- TAB 1: Combat & Initiative Tracker -->
+            <div id="toolTab-combat" class="tool-tab-panel active">
+                <div class="combat-toolbar">
+                    <div class="combat-status-row">
+                        <span id="combatRoundLabel" class="combat-round-badge">Out of Combat</span>
+                        <div class="combat-btns">
+                            <button type="button" id="startCombatBtn" class="mini-btn mini-btn-primary">Roll Initiative</button>
+                            <button type="button" id="nextTurnBtn" class="mini-btn mini-btn-gold" style="display: none;">Next Turn &rarr;</button>
+                            <button type="button" id="endCombatBtn" class="mini-btn mini-btn-danger" style="display: none;">End</button>
+                        </div>
+                    </div>
+                    <div class="combat-add-row">
+                        <select id="campaignMonsterSelect" class="mini-select" aria-label="Select campaign monster">
+                            <option value="">-- Add Campaign Monster --</option>
+                        </select>
+                        <button type="button" id="addCampaignMonsterBtn" class="mini-btn">+ Add</button>
+                    </div>
+                    <details class="custom-combatant-details">
+                        <summary>+ Custom Combatant</summary>
+                        <div class="custom-combatant-form">
+                            <input type="text" id="customCombName" placeholder="Name (e.g., Bandit)" />
+                            <div class="custom-comb-nums">
+                                <input type="number" id="customCombHp" placeholder="HP" value="15" min="1" />
+                                <input type="number" id="customCombAc" placeholder="AC" value="12" min="1" />
+                                <input type="number" id="customCombInit" placeholder="Init" value="1" />
+                            </div>
+                            <button type="button" id="addCustomCombBtn" class="mini-btn mini-btn-primary">Add to Encounter</button>
+                        </div>
+                    </details>
+                </div>
+                <div id="combatantsList" class="combatants-list"></div>
+            </div>
+
+            <!-- TAB 2: Plot Progress Checklist -->
+            <div id="toolTab-plot" class="tool-tab-panel">
+                <div id="plotProgressList" class="plot-progress-list"></div>
+            </div>
+
+            <!-- TAB 3: Dice Roller & History -->
+            <div id="toolTab-dice" class="tool-tab-panel">
+                <div class="dice-pad">
+                    <div class="dice-quick-row">
+                        <button type="button" class="die-btn" data-die="1d4">d4</button>
+                        <button type="button" class="die-btn" data-die="1d6">d6</button>
+                        <button type="button" class="die-btn" data-die="1d8">d8</button>
+                        <button type="button" class="die-btn" data-die="1d10">d10</button>
+                        <button type="button" class="die-btn" data-die="1d12">d12</button>
+                        <button type="button" class="die-btn die-btn-d20" data-die="1d20">d20</button>
+                        <button type="button" class="die-btn" data-die="1d100">d100</button>
+                    </div>
+                    <form id="customDiceForm" class="custom-dice-form">
+                        <input type="text" id="customDiceExpr" value="1d20" placeholder="e.g. 2d6+3" aria-label="Dice expression" />
+                        <select id="customDiceAdv" class="mini-select" aria-label="Dice advantage">
+                            <option value="normal">Normal</option>
+                            <option value="advantage">Adv</option>
+                            <option value="disadvantage">Disadv</option>
+                        </select>
+                        <button type="submit" class="mini-btn mini-btn-primary">Roll</button>
+                    </form>
+                </div>
+                <div id="latestRollDisplay" class="latest-roll-display" style="display: none;"></div>
+                <h3 class="sub-panel-heading">Roll History</h3>
+                <div id="diceHistoryList" class="dice-history-list"></div>
+            </div>
+
+            <!-- TAB 4: Campaign Reference & Session Notes -->
+            <div id="toolTab-reference" class="tool-tab-panel">
+                <div class="notes-box">
+                    <div class="notes-header">
+                        <h3 class="sub-panel-heading">Session Notes</h3>
+                        <span id="notesSavedIndicator" class="notes-saved-hint"></span>
+                    </div>
+                    <textarea id="sessionNotesInput" rows="5" placeholder="Jot down clues, NPC promises, loot found, or tactical notes..."></textarea>
+                    <button type="button" id="saveNotesBtn" class="mini-btn mini-btn-primary">Save Notes</button>
+                </div>
+                <div id="campaignReferenceContent" class="reference-content"></div>
+            </div>
+        </aside>
+    </main>
+
+    <script src="/play.js"></script>
+</body>
+</html>

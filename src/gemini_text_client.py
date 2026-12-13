@@ -3,7 +3,9 @@
 import json
 import logging
 import os
+import time
 from google import genai
+from google.genai import errors as genai_errors
 import boto3
 from botocore.exceptions import ClientError
 from text_generation_interface import TextGenerationInterface
@@ -69,15 +71,36 @@ class GeminiTextClient(TextGenerationInterface): #pylint: disable=too-few-public
             raise
             
 
-    def generate_text(self, prompt, schema, model_name="gemini-2.5-flash"):
-        """Generates text using the specified model."""
-
-        response = self.client.models.generate_content(
-            model=model_name,
-            contents=prompt,
-            config={
-                "response_mime_type": "application/json",
-                "response_json_schema": schema,
-            },
-        )
-        return response.text
+    def generate_text(
+        self,
+        prompt: str,
+        schema: dict,
+        model_name: str = "gemini-2.5-flash",
+        max_retries: int = 2,
+    ) -> str:
+        """Generates text using the specified model, retrying briefly on transient 503 spikes."""
+        for attempt in range(max_retries + 1):
+            try:
+                response = self.client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config={
+                        "response_mime_type": "application/json",
+                        "response_json_schema": schema,
+                    },
+                )
+                return response.text
+            except genai_errors.ServerError as exc:
+                is_retryable = getattr(exc, "code", None) in (500, 503, 504)
+                if not is_retryable or attempt >= max_retries:
+                    raise
+                delay_seconds = 1.5 * (attempt + 1)
+                logger.warning(
+                    "Transient Gemini server error (%s); retrying in %.1fs (attempt %d/%d).",
+                    exc,
+                    delay_seconds,
+                    attempt + 1,
+                    max_retries,
+                )
+                time.sleep(delay_seconds)
+        raise RuntimeError("Failed to generate text from Gemini.")

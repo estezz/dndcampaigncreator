@@ -18,3 +18,5 @@ asyncio
 moto
 runware
 gunicorn
+weasyprint
+

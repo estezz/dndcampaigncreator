@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Sheet - Thorgar Ironfist</title>
+    <style>
+
+:root {
+    --bg-parchment: #fdf6e3;
+    --bg-dark: #1a1a1a;
+    --text-main: #333;
+    --header-red: #8b0000;
+    --accent-gold: #c5a059;
+    --stat-block-bg: #f2eecb;
+}
+
+body {
+    font-family: 'Book Antiqua', 'Palatino Linotype', serif;
+    background-color: var(--bg-parchment);
+    color: var(--text-main);
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    background-color: var(--bg-parchment);
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 50px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.7);
+    border: 1px solid #d4c4a0;
+}
+
+/* Navigation / TOC */
+.toc {
+    background: rgba(0,0,0,0.05);
+    padding: 20px;
+    border: 1px solid var(--accent-gold);
+    margin-bottom: 40px;
+}
+.toc h3 { margin-top: 0; border: none; }
+.toc ul { column-count: 2; }
+.toc a { text-decoration: none; color: var(--header-red); font-weight: bold; }
+.toc a:hover { text-decoration: underline; }
+
+/* Typography */
+.title {
+    color: var(--header-red);
+    border-bottom: 2px solid var(--accent-gold);
+    padding-bottom: 5px;
+    text-align: center; text-transform: uppercase; letter-spacing: 2px; font-size: 2.5em;
+}
+
+/* Typography */
+h1, h2, h3 {
+    color: var(--header-red);
+    border-bottom: 2px solid var(--accent-gold);
+    padding-bottom: 5px;
+}
+h1 { text-align: center; text-transform: uppercase; letter-spacing: 2px; font-size: 2.5em; }
+
+/* Layout Utilities */
+.section { margin-bottom: 50px; scroll-margin-top: 20px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* Plot Twist Box */
+.twist-box {
+    border: 2px dashed var(--header-red);
+    background-color: #fff0f0;
+    padding: 15px;
+    margin: 10px 0;
+}
+.twist-box strong { color: var(--header-red); text-transform: uppercase; }
+
+/* Map Section */
+.map-container {
+    width: 100%;
+    height: 100%;
+    background-color: #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 5px double var(--accent-gold);
+    margin: 20px 0;
+    color: #555;
+    font-style: italic;
+}
+.map-container img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* NPC Cards */
+.npc-card {
+    border: 1px solid var(--accent-gold);
+    padding: 15px;
+    background: white;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+}
+.npc-role { font-size: 0.9em; color: #666; font-style: italic; }
+
+/* Monster Stat Block */
+.stat-block {
+    background-color: var(--stat-block-bg);
+    border: 2px solid #c9ad6a;
+    padding: 15px;
+    font-family: sans-serif;
+    margin-bottom: 20px;
+    box-shadow: 3px 3px 8px rgba(0,0,0,0.2);
+}
+.stat-block h3 { border: none; margin: 0; font-family: serif; font-variant: small-caps; font-size: 1.5em; color: var(--header-red); }
+.stat-block hr { border: 0; height: 2px; background: var(--header-red); margin: 10px 0; }
+.stat-line { margin: 5px 0; }
+
+/* Loot Table */
+table.loot-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+table.loot-table th, table.loot-table td {
+    border: 1px solid var(--accent-gold);
+    padding: 8px;
+    text-align: left;
+}
+table.loot-table th { background: rgba(197, 160, 89, 0.2); }
+/* --- Main Container --- */
+.stat-block {
+    background: var(--bg-color);
+    max-width: fit-content;
+    padding: 15px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    border: 1px solid #d4c4a9;
+    box-sizing: border-box;
+}
+
+/* --- Typography --- */
+.stat-block h1 {
+    font-family: var(--font-header);
+    color: var(--header-color);
+    font-size: 24px;
+    margin: 5px 0 0 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-block h2 {
+    font-style: italic;
+    font-size: 12px;
+    margin: 0 0 10px 0;
+    color: #333;
+}
+
+.stat-block h4 {
+    display: inline;
+    font-weight: bold;
+    color: var(--header-color);
+    margin: 0;
+}
+
+.stat-block p {
+    margin: 2px 0;
+    font-size: 14px;
+    line-height: 1.4em;
+    color: var(--header-color);
+}
+
+.property-line p {
+    display: inline;
+    color: #000;
+}
+
+/* --- Separators (The Tapered Line) --- */
+.tapered-rule {
+    display: block;
+    height: 2px;
+    border: none;
+    margin: 10px 0;
+    background: linear-gradient(90deg, transparent 0%, var(--separator-color) 50%, transparent 100%);
+}
+
+/* --- Ability Score Grid --- */
+.abilities {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    text-align: center;
+    color: var(--header-color);
+    margin: 10px 0;
+}
+
+.abilities div h4 {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+}
+
+.abilities div p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.center {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    width: 80%;
+    max-height: 800px ;
+  }
+
+  /* Section Header & Edit Trigger */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 2px solid var(--accent-gold);
+    padding-bottom: 5px;
+    margin-bottom: 16px;
+  }
+
+  .section-header h2 {
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .edit-section-btn {
+    background-color: var(--bg-parchment);
+    color: var(--header-red);
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 0.85em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .edit-section-btn:hover,
+  .edit-section-btn:focus-visible {
+    background-color: var(--header-red);
+    color: #fff;
+    border-color: var(--header-red);
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+
+  /* The Modal (background) */
+  .modal {
+    display: none; /* Hidden by default */
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.55);
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  /* Modal Content */
+  .modal-content {
+    background-color: var(--bg-parchment);
+    margin: 8% auto;
+    padding: 24px;
+    border: 2px solid var(--accent-gold);
+    border-radius: 6px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    max-width: 520px;
+    width: 90%;
+    text-align: left;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--accent-gold);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  .modal-header h3 {
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
+    color: var(--header-red);
+  }
+
+  /* Close Button */
+  .close {
+    background: none;
+    border: none;
+    color: #666;
+    font-size: 26px;
+    line-height: 1;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .close:hover,
+  .close:focus-visible {
+    color: var(--header-red);
+  }
+
+  .modal-label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: var(--text-main);
+  }
+
+  .modal-content textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 10px;
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.95em;
+    box-sizing: border-box;
+    resize: vertical;
+  }
+
+  .modal-input {
+    width: 100%;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.95em;
+    box-sizing: border-box;
+  }
+
+  .subsection-mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    padding: 7px 12px;
+    background-color: #fff;
+    color: var(--text-main);
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.9em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mode-tab.active {
+    background-color: var(--header-red);
+    color: #fff;
+    border-color: var(--header-red);
+  }
+
+  /* Main Plot Steps & Subsections */
+  .plot-step {
+    margin-bottom: 22px;
+  }
+
+  .plot-step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 2px solid var(--accent-gold);
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+
+  .plot-step-header h3 {
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .plot-step-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .add-subsection-btn,
+  .edit-plot-item-btn,
+  .add-plot-media-btn {
+    background-color: var(--bg-parchment);
+    color: var(--header-red);
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-family: inherit;
+    font-size: 0.8em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .add-subsection-btn:hover,
+  .add-subsection-btn:focus-visible,
+  .edit-plot-item-btn:hover,
+  .edit-plot-item-btn:focus-visible,
+  .add-plot-media-btn:hover,
+  .add-plot-media-btn:focus-visible {
+    background-color: var(--header-red);
+    color: #fff;
+    border-color: var(--header-red);
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+
+  .plot-media-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin: 14px 0;
+  }
+
+  .plot-media-card {
+    margin: 0;
+    background: #fffdf8;
+    border: 2px solid var(--accent-gold);
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .plot-media-map {
+    border-style: double;
+    border-width: 4px;
+  }
+
+  .plot-media-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .plot-media-title-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .plot-media-badge {
+    font-size: 0.72em;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .plot-media-badge-map {
+    background-color: var(--header-red);
+    color: #fff;
+  }
+
+  .plot-media-badge-image {
+    background-color: var(--stat-block-bg);
+    color: #5c4033;
+    border: 1px solid var(--accent-gold);
+  }
+
+  .plot-media-title {
+    font-weight: bold;
+    color: var(--header-red);
+    font-size: 0.95em;
+  }
+
+  .remove-plot-media-btn {
+    background: #fff;
+    color: #9e1c13;
+    border: 1px solid #d93025;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-family: inherit;
+    font-size: 0.75em;
+    font-weight: bold;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .remove-plot-media-btn:hover {
+    background: #fdecea;
+  }
+
+  .plot-media-frame {
+    width: 100%;
+    background: #ece3cc;
+    border: 1px solid #dfd2b2;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .plot-media-frame img {
+    max-width: 100%;
+    max-height: 460px;
+    width: auto;
+    height: auto;
+    display: block;
+    object-fit: contain;
+  }
+
+  .plot-media-caption {
+    font-size: 0.88em;
+    color: #444;
+    font-style: italic;
+    margin: 0;
+  }
+
+  .plot-subsections {
+    list-style-type: lower-alpha;
+    margin: 12px 0 8px 18px;
+    padding: 8px 16px 8px 28px;
+    border-left: 3px solid var(--accent-gold);
+    background-color: rgba(197, 160, 89, 0.08);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .plot-subsection {
+    margin-bottom: 12px;
+  }
+
+  .plot-subsection:last-child {
+    margin-bottom: 0;
+  }
+
+  .plot-subsection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .plot-step-description {
+    margin: 0 0 10px 0;
+  }
+
+  .plot-step-description p {
+    margin: 0 0 8px 0;
+  }
+
+  .plot-step-description p:last-child {
+    margin-bottom: 0;
+  }
+
+  .plot-subsection h4 {
+    margin: 0;
+    color: var(--header-red);
+    font-size: 1.05em;
+  }
+
+  .plot-subsection-description {
+    margin: 0;
+  }
+
+  .plot-subsection p {
+    margin: 0 0 6px 0;
+  }
+
+  .plot-subsection p:last-child {
+    margin-bottom: 0;
+  }
+
+  .edit-error {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background-color: #fdecea;
+    border: 1px solid #d93025;
+    color: #9e1c13;
+    font-size: 0.9em;
+  }
+
+  .edit-status {
+    margin-top: 10px;
+    color: var(--header-red);
+    font-style: italic;
+    font-size: 0.9em;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .modal-btn {
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .modal-btn-primary {
+    background-color: var(--header-red);
+    color: #fff;
+    border: 1px solid var(--header-red);
+  }
+
+  .modal-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .modal-btn-secondary {
+    background-color: #fff;
+    color: var(--text-main);
+    border: 1px solid #aaa;
+  }
+
+  .campaign-top-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0 24px 0;
+  }
+
+  .campaign-top-actions-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .back-campaigns-btn,
+  .consistency-btn,
+  .download-pdf-btn {
+    display: inline-block;
+    text-decoration: none;
+    background-color: var(--bg-parchment);
+    color: var(--header-red);
+    border: 1.5px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .back-campaigns-btn:hover,
+  .back-campaigns-btn:focus-visible,
+  .consistency-btn:hover,
+  .consistency-btn:focus-visible,
+  .download-pdf-btn:hover,
+  .download-pdf-btn:focus-visible {
+    background-color: var(--header-red);
+    color: #fff;
+    border-color: var(--header-red);
+  }
+
+  .download-pdf-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .play-campaign-btn {
+    display: inline-block;
+    text-decoration: none;
+    background-color: #2e6b3e;
+    color: #fffdf8;
+    border: 1.5px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+  }
+
+  .play-campaign-btn:hover,
+  .play-campaign-btn:focus-visible {
+    background-color: #21512e;
+    color: #fff;
+  }
+
+  /* Focus return highlight after editing a section or item */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  @keyframes editedTargetPulse {
+    0% {
+      box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.85);
+      background-color: rgba(197, 160, 89, 0.22);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(197, 160, 89, 0);
+    }
+  }
+
+  .edited-target-flash {
+    border-radius: 6px;
+    animation: editedTargetPulse 1.5s ease-out;
+  }
+
+  /* Story Consistency Checker Modal */
+  .modal-content-wide {
+    max-width: 720px;
+    max-height: 84vh;
+    overflow-y: auto;
+    margin: 4% auto;
+  }
+
+  .consistency-intro {
+    margin: 0 0 12px 0;
+    font-size: 0.92em;
+    color: #444;
+  }
+
+  .consistency-scan-row {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .consistency-success {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background-color: #ebf7ee;
+    border: 1px solid #2e6b3e;
+    color: #1f4f2c;
+    font-size: 0.92em;
+    font-weight: bold;
+  }
+
+  .consistency-results {
+    margin-top: 14px;
+    border-top: 1px solid var(--accent-gold);
+    padding-top: 12px;
+  }
+
+  .consistency-summary {
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: var(--text-main);
+  }
+
+  .consistency-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .consistency-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid #dfd2b2;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+
+  .consistency-item input[type="checkbox"] {
+    margin-top: 4px;
+    transform: scale(1.15);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .consistency-item-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .consistency-item-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .consistency-item-title {
+    font-weight: bold;
+    color: var(--header-red);
+  }
+
+  .severity-badge {
+    font-size: 0.72em;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .severity-high {
+    background-color: #fdecea;
+    color: #9e1c13;
+    border: 1px solid #d93025;
+  }
+
+  .severity-medium {
+    background-color: #fef7e0;
+    color: #8a5a00;
+    border: 1px solid #d99b00;
+  }
+
+  .severity-low {
+    background-color: #eef4fa;
+    color: #1f4e79;
+    border: 1px solid #7aa6d2;
+  }
+
+  .consistency-item-desc {
+    margin: 0 0 6px 0;
+    font-size: 0.9em;
+    color: #333;
+  }
+
+  .consistency-item-fix {
+    margin: 0 0 6px 0;
+    font-size: 0.88em;
+    color: #444;
+    font-style: italic;
+  }
+
+  .consistency-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .section-pill {
+    font-size: 0.78em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--stat-block-bg);
+    border: 1px solid var(--accent-gold);
+    color: #5c4033;
+  }
+
+  /* Manual Section Editor Form */
+  .manual-fields-container {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-height: 56vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .manual-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .manual-field-group label {
+    font-size: 0.85em;
+    font-weight: bold;
+    color: #5c4033;
+  }
+
+  .manual-field-group input[type="text"],
+  .manual-field-group input[type="number"],
+  .manual-field-group textarea {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.9em;
+    box-sizing: border-box;
+    background-color: #fff;
+  }
+
+  .manual-field-group textarea {
+    min-height: 70px;
+    resize: vertical;
+  }
+
+  .manual-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .manual-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+    gap: 8px;
+  }
+
+  .manual-item-card {
+    background: #fffdf8;
+    border: 1px solid var(--accent-gold);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .manual-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid #e7dcbf;
+    padding-bottom: 6px;
+  }
+
+  .manual-item-title {
+    font-weight: bold;
+    color: var(--header-red);
+    font-size: 0.95em;
+  }
+
+  .manual-remove-btn {
+    background: #fff;
+    color: #9e1c13;
+    border: 1px solid #d93025;
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-family: inherit;
+    font-size: 0.8em;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .manual-remove-btn:hover {
+    background: #fdecea;
+  }
+
+  .manual-add-btn {
+    align-self: flex-start;
+    background: var(--bg-parchment);
+    color: var(--header-red);
+    border: 1px dashed var(--accent-gold);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 0.88em;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .manual-add-btn:hover {
+    background: var(--header-red);
+    color: #fff;
+    border-style: solid;
+    border-color: var(--header-red);
+  }
+
+  .manual-subdetails {
+    border: 1px solid #e7dcbf;
+    border-radius: 5px;
+    padding: 8px 10px;
+    background: var(--bg-parchment);
+  }
+
+  .manual-subdetails > summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.88em;
+    color: #5c4033;
+  }
+
+  .manual-subdetails-body {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .manual-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 0.88em;
+    color: #444;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    .manual-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .section-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .sync-party-btn {
+    background-color: var(--header-red);
+    color: #fff;
+    border: 1px solid var(--header-red);
+    border-radius: 4px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 0.85em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .sync-party-btn:hover,
+  .sync-party-btn:focus-visible {
+    opacity: 0.9;
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+
+  .sync-party-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+/* =========================================================
+   Player Character Sheets (.character-sheet / .pc-*)
+   ========================================================= */
+.pc-sheets-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.sheet.character-sheet {
+    background: #fffdf8;
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 28px;
+    border: 2px solid var(--accent-gold);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    box-sizing: border-box;
+    color: var(--text-main);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+}
+
+/* Header: Portrait + Identity */
+.character-sheet .pc-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--accent-gold);
+}
+
+.character-sheet .pc-portrait {
+    flex: 0 0 128px;
+    width: 128px;
+    height: 128px;
+    border: 2px solid var(--accent-gold);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--stat-block-bg);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.character-sheet .pc-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.character-sheet .pc-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.character-sheet .pc-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.character-sheet .pc-title-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.character-sheet .edit-character-btn {
+    background-color: var(--bg-parchment);
+    color: var(--header-red);
+    border: 1px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 4px 11px;
+    font-family: inherit;
+    font-size: 0.8em;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.character-sheet .edit-character-btn:hover,
+.character-sheet .edit-character-btn:focus-visible {
+    background-color: var(--header-red);
+    color: #fff;
+    border-color: var(--header-red);
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+}
+
+.character-sheet .pc-name {
+    margin: 0;
+    padding: 0;
+    border: none;
+    font-family: 'Book Antiqua', 'Palatino Linotype', Georgia, serif;
+    font-size: 1.75em;
+    color: var(--header-red);
+    letter-spacing: 0.4px;
+}
+
+.character-sheet .pc-class-badge {
+    display: inline-block;
+    background: var(--header-red);
+    color: #fff;
+    font-size: 0.85em;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+
+.character-sheet .pc-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.character-sheet .pc-meta-item {
+    background: var(--bg-parchment);
+    border: 1px solid #dfd2b2;
+    border-radius: 5px;
+    padding: 7px 10px;
+}
+
+.character-sheet .pc-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #7a5f32;
+    margin-bottom: 2px;
+}
+
+.character-sheet .pc-value {
+    display: block;
+    font-size: 0.95em;
+    font-weight: 600;
+    color: #222;
+}
+
+.character-sheet .pc-description-box {
+    background: var(--bg-parchment);
+    border-left: 3px solid var(--accent-gold);
+    border-radius: 0 5px 5px 0;
+    padding: 8px 12px;
+}
+
+.character-sheet .pc-description {
+    margin: 2px 0 0 0;
+    font-size: 0.92em;
+    color: #333;
+}
+
+/* Ability Scores Strip */
+.character-sheet .pc-abilities-bar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.character-sheet .pc-ability-card {
+    background: var(--stat-block-bg);
+    border: 1.5px solid var(--accent-gold);
+    border-radius: 8px;
+    padding: 10px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.character-sheet .pc-ability-name {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--header-red);
+}
+
+.character-sheet .pc-ability-mod {
+    font-family: 'Book Antiqua', 'Palatino Linotype', Georgia, serif;
+    font-size: 1.45em;
+    font-weight: 700;
+    color: #1f1f1f;
+    line-height: 1.1;
+}
+
+.character-sheet .pc-ability-score {
+    display: inline-block;
+    min-width: 30px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--accent-gold);
+    font-size: 0.8em;
+    font-weight: 700;
+    color: #444;
+}
+
+/* Main Two-Column Body */
+.character-sheet .pc-body-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.character-sheet .pc-col-primary,
+.character-sheet .pc-col-secondary {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.character-sheet .pc-section-card {
+    background: #fff;
+    border: 1px solid #dfd2b2;
+    border-radius: 6px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.character-sheet .pc-card-title {
+    margin: 0 0 12px 0;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--accent-gold);
+    font-family: 'Book Antiqua', 'Palatino Linotype', Georgia, serif;
+    font-size: 0.95em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--header-red);
+}
+
+/* Combat Vitals */
+.character-sheet .pc-combat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.character-sheet .pc-vital-box {
+    background: var(--bg-parchment);
+    border: 1.5px solid var(--accent-gold);
+    border-radius: 6px;
+    padding: 10px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+.character-sheet .pc-vital-ac {
+    border-color: var(--header-red);
+    border-radius: 8px 8px 18px 18px;
+}
+
+.character-sheet .pc-vital-hp {
+    border-color: #2e6b3e;
+    background: #f3f9f4;
+}
+
+.character-sheet .pc-vital-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #665232;
+}
+
+.character-sheet .pc-vital-val {
+    font-family: 'Book Antiqua', 'Palatino Linotype', Georgia, serif;
+    font-size: 1.35em;
+    font-weight: 700;
+    color: #1f1f1f;
+}
+
+.character-sheet .pc-vital-sub {
+    font-size: 11px;
+    color: #555;
+}
+
+/* Data Tables (Attacks, Spellcasting, Equipment) */
+.character-sheet .pc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88em;
+}
+
+.character-sheet .pc-table th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #665232;
+    background: var(--bg-parchment);
+    border-bottom: 1.5px solid var(--accent-gold);
+    padding: 6px 8px;
+}
+
+.character-sheet .pc-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #eee5d0;
+    vertical-align: top;
+    color: #2a2a2a;
+}
+
+.character-sheet .pc-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.character-sheet .pc-col-num {
+    text-align: center;
+    white-space: nowrap;
+}
+
+.character-sheet .pc-cell-strong {
+    font-weight: 700;
+    color: #1f1f1f;
+    white-space: nowrap;
+}
+
+/* Currency Row */
+.character-sheet .pc-currency-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #dfd2b2;
+}
+
+.character-sheet .pc-coin {
+    flex: 1 1 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid #d4c4a0;
+    background: var(--bg-parchment);
+}
+
+.character-sheet .pc-coin-gp {
+    border-color: #c59b27;
+    background: #fdf8e1;
+}
+
+.character-sheet .pc-coin-sp {
+    border-color: #9aa5b1;
+    background: #f5f7fa;
+}
+
+.character-sheet .pc-coin-cp {
+    border-color: #b87333;
+    background: #fdf3ea;
+}
+
+.character-sheet .pc-coin-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #555;
+}
+
+.character-sheet .pc-coin-val {
+    font-size: 1em;
+    font-weight: 700;
+    color: #1f1f1f;
+}
+
+/* Skills */
+.character-sheet .pc-skills-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.character-sheet .pc-skill-item {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee5d0;
+}
+
+.character-sheet .pc-skill-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.character-sheet .pc-skill-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+.character-sheet .pc-skill-prof {
+    font-size: 0.95em;
+    line-height: 1;
+    color: #999;
+}
+
+.character-sheet .pc-skill-prof.is-proficient {
+    color: var(--header-red);
+}
+
+.character-sheet .pc-skill-name {
+    font-weight: 700;
+    font-size: 0.92em;
+    color: #1f1f1f;
+    flex: 1;
+}
+
+.character-sheet .pc-skill-attr {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--stat-block-bg);
+    border: 1px solid #d4c4a0;
+    color: #665232;
+}
+
+.character-sheet .pc-skill-desc {
+    margin: 0 0 0 20px;
+    font-size: 0.84em;
+    color: #555;
+}
+
+/* Features & Traits */
+.character-sheet .pc-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.character-sheet .pc-feature-item {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee5d0;
+}
+
+.character-sheet .pc-feature-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.character-sheet .pc-feature-name {
+    font-weight: 700;
+    font-size: 0.92em;
+    color: var(--header-red);
+    margin-bottom: 3px;
+}
+
+.character-sheet .pc-feature-desc {
+    margin: 0;
+    font-size: 0.86em;
+    color: #333;
+}
+
+/* Proficiencies */
+.character-sheet .pc-prof-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.character-sheet .pc-prof-row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 8px;
+    font-size: 0.86em;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #eee5d0;
+}
+
+.character-sheet .pc-prof-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.character-sheet .pc-prof-row dt {
+    font-weight: 700;
+    color: #665232;
+    text-transform: uppercase;
+    font-size: 0.82em;
+    letter-spacing: 0.4px;
+}
+
+.character-sheet .pc-prof-row dd {
+    margin: 0;
+    color: #2a2a2a;
+}
+
+/* Personality & Roleplay */
+.character-sheet .pc-personality-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.character-sheet .pc-personality-item {
+    background: var(--bg-parchment);
+    border: 1px solid #e7dcbf;
+    border-radius: 5px;
+    padding: 8px 10px;
+}
+
+.character-sheet .pc-personality-item p {
+    margin: 2px 0 0 0;
+    font-size: 0.86em;
+    color: #333;
+}
+
+.pc-empty {
+    margin: 0;
+    font-size: 0.88em;
+    font-style: italic;
+    color: #777;
+}
+
+/* Responsive Character Sheet */
+@media (max-width: 768px) {
+    .sheet.character-sheet {
+        padding: 18px;
+    }
+
+    .character-sheet .pc-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .character-sheet .pc-portrait {
+        width: 110px;
+        height: 110px;
+        flex: none;
+    }
+
+    .character-sheet .pc-abilities-bar {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .character-sheet .pc-body-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .character-sheet .pc-combat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* =========================================================
+   Print & PDF Export Layout
+   ========================================================= */
+@page {
+    size: letter;
+    margin: 0.48in 0.5in;
+    @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 9pt;
+        color: #665232;
+    }
+}
+
+@media print {
+    body.pdf-export {
+        padding: 0;
+        background-color: #fff;
+    }
+
+    body.pdf-export .container {
+        box-shadow: none;
+        border: none;
+        padding: 6px 10px;
+        max-width: none;
+    }
+
+    .edit-section-btn,
+    .add-subsection-btn,
+    .edit-plot-item-btn,
+    .add-plot-media-btn,
+    .remove-plot-media-btn,
+    .edit-character-btn,
+    .back-campaigns-btn,
+    .consistency-btn,
+    .download-pdf-btn,
+    .play-campaign-btn,
+    .sync-party-btn,
+    .campaign-top-actions,
+    .modal,
+    #play-campaign-button,
+    #download-button,
+    #download-pdf-button {
+        display: none !important;
+    }
+
+    .stat-block,
+    .plot-media-card,
+    .twist-box {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .plot-media-gallery {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    /* Place each Player Character Sheet on its own dedicated page */
+    #player_characters {
+        break-before: page;
+        page-break-before: always;
+    }
+
+    #player_characters > .section-header {
+        margin-bottom: 8px;
+    }
+
+    #player_characters > .section-header h2 {
+        margin-top: 0;
+        margin-bottom: 4px;
+        padding-bottom: 3px;
+        font-size: 1.3em;
+    }
+
+    .pc-sheets-stack {
+        display: block;
+    }
+
+    .sheet.character-sheet {
+        display: block;
+        max-width: none;
+        width: 100%;
+        margin: 0;
+        padding: 12px 14px;
+        box-shadow: none;
+        font-size: 8pt;
+        line-height: 1.24;
+    }
+
+    .sheet.character-sheet + .sheet.character-sheet {
+        break-before: page;
+        page-break-before: always;
+    }
+
+    .character-sheet .pc-header {
+        gap: 12px;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+    }
+
+    .character-sheet .pc-portrait {
+        flex: 0 0 82px;
+        width: 82px;
+        height: 82px;
+    }
+
+    .character-sheet .pc-title-row {
+        margin-bottom: 5px;
+    }
+
+    .character-sheet .pc-name {
+        font-size: 1.4em;
+    }
+
+    .character-sheet .pc-meta-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 5px;
+        margin-bottom: 5px;
+    }
+
+    .character-sheet .pc-meta-item {
+        padding: 3px 6px;
+    }
+
+    .character-sheet .pc-label {
+        font-size: 8px;
+        margin-bottom: 1px;
+    }
+
+    .character-sheet .pc-value {
+        font-size: 0.9em;
+    }
+
+    .character-sheet .pc-description-box {
+        padding: 4px 7px;
+    }
+
+    .character-sheet .pc-abilities-bar {
+        gap: 5px;
+        margin-bottom: 8px;
+    }
+
+    .character-sheet .pc-ability-card {
+        padding: 4px 3px;
+        gap: 1px;
+    }
+
+    .character-sheet .pc-ability-mod {
+        font-size: 1.2em;
+    }
+
+    .character-sheet .pc-body-grid {
+        grid-template-columns: 1.12fr 1.08fr;
+        gap: 10px;
+    }
+
+    .character-sheet .pc-col-primary,
+    .character-sheet .pc-col-secondary {
+        display: block;
+    }
+
+    .character-sheet .pc-section-card {
+        padding: 7px 9px;
+        margin-bottom: 7px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .character-sheet .pc-section-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .character-sheet .pc-card-title {
+        margin: 0 0 5px 0;
+        padding-bottom: 2px;
+        font-size: 0.88em;
+    }
+
+    .character-sheet .pc-combat-grid {
+        gap: 5px;
+    }
+
+    .character-sheet .pc-vital-box {
+        padding: 5px 3px;
+    }
+
+    .character-sheet .pc-vital-val {
+        font-size: 1.15em;
+    }
+
+    .character-sheet .pc-table th,
+    .character-sheet .pc-table td {
+        padding: 3px 4px;
+    }
+
+    .character-sheet .pc-currency-row {
+        gap: 5px;
+        margin-top: 5px;
+    }
+
+    .character-sheet .pc-coin {
+        padding: 2px 7px;
+    }
+
+    .character-sheet .pc-skills-list,
+    .character-sheet .pc-features-list {
+        display: block;
+    }
+
+    .character-sheet .pc-prof-list,
+    .character-sheet .pc-personality-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+    }
+
+    .character-sheet .pc-skill-item,
+    .character-sheet .pc-feature-item {
+        margin-bottom: 4px;
+        padding: 4px 6px;
+    }
+
+    .character-sheet .pc-prof-row,
+    .character-sheet .pc-personality-item {
+        margin-bottom: 0;
+        padding: 4px 6px;
+    }
+
+    .character-sheet .pc-skill-item:last-child,
+    .character-sheet .pc-feature-item:last-child {
+        margin-bottom: 0;
+    }
+}
+
+    </style>
+</head>
+<body style="background-color: #2b2b2b; margin: 0; padding: 40px;">
+    
+
+<div id="player_characters" class="section">
+    <div class="section-header">
+        <h2>11. Player Character Sheets</h2>
+        <div class="section-header-actions">
+            
+            <button type="button" class="edit-section-btn" data-section-id="player_characters" data-section-label="11. Player Character Sheets">Edit</button>
+        </div>
+    </div>
+    <div id="syncPartyStatus" class="edit-status" aria-live="polite" style="display: none; margin-bottom: 12px;"></div>
+    <div id="syncPartyError" class="edit-error" role="alert" style="display: none; margin-bottom: 12px;"></div>
+
+    
+    <div class="pc-sheets-stack">
+        
+        <article class="sheet character-sheet">
+            <header class="pc-header">
+                
+                <div class="pc-portrait">
+                    <img src="https://placebeard.it/300/300" alt="A stoic dwarf in heavy armor." />
+                </div>
+                
+
+                <div class="pc-identity">
+                    <div class="pc-title-row">
+                        <h3 class="pc-name">Thorgar Ironfist</h3>
+                        <div class="pc-title-actions">
+                            <span class="pc-class-badge">Fighter &bull; Level 5</span>
+                            <button type="button" class="edit-character-btn" data-character-index="0" data-character-name="Thorgar Ironfist">Edit Character</button>
+                        </div>
+                    </div>
+
+                    <div class="pc-meta-grid">
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Race</span>
+                            <span class="pc-value">Mountain Dwarf</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Background</span>
+                            <span class="pc-value">Soldier</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Alignment</span>
+                            <span class="pc-value">Lawful Neutral</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Experience (XP)</span>
+                            <span class="pc-value">6500</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Proficiency Bonus</span>
+                            <span class="pc-value">+3</span>
+                        </div>
+                    </div>
+
+                    
+                    <div class="pc-description-box">
+                        <span class="pc-label">Description</span>
+                        <p class="pc-description">A burly dwarf who loves his hammer and his ale. He has a thick beard adorned with metal clasps.</p>
+                    </div>
+                    
+                </div>
+            </header>
+
+            <section class="pc-abilities-bar" aria-label="Ability Scores">
+                
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Strength">Strength</span>
+                    <span class="pc-ability-mod">+4</span>
+                    <span class="pc-ability-score">18</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Dexterity">Dexterity</span>
+                    <span class="pc-ability-mod">+1</span>
+                    <span class="pc-ability-score">12</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Constitution">Constitution</span>
+                    <span class="pc-ability-mod">+3</span>
+                    <span class="pc-ability-score">16</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Intelligence">Intelligence</span>
+                    <span class="pc-ability-mod">+0</span>
+                    <span class="pc-ability-score">10</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Wisdom">Wisdom</span>
+                    <span class="pc-ability-mod">+1</span>
+                    <span class="pc-ability-score">13</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Charisma">Charisma</span>
+                    <span class="pc-ability-mod">-1</span>
+                    <span class="pc-ability-score">8</span>
+                </div>
+                
+            </section>
+
+            <div class="pc-body-grid">
+                <div class="pc-col-primary">
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Combat &amp; Vitals</h4>
+                        <div class="pc-combat-grid">
+                            <div class="pc-vital-box pc-vital-ac">
+                                <span class="pc-vital-label">Armor Class</span>
+                                <span class="pc-vital-val">18</span>
+                            </div>
+                            <div class="pc-vital-box">
+                                <span class="pc-vital-label">Initiative</span>
+                                <span class="pc-vital-val">+1</span>
+                            </div>
+                            <div class="pc-vital-box">
+                                <span class="pc-vital-label">Speed</span>
+                                <span class="pc-vital-val">25 ft</span>
+                                
+                                <span class="pc-vital-sub">Swim 25 ft</span>
+                                
+                            </div>
+                            <div class="pc-vital-box pc-vital-hp">
+                                <span class="pc-vital-label">Hit Points</span>
+                                <span class="pc-vital-val">45</span>
+                                <span class="pc-vital-sub">Max 45</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Attacks</h4>
+                        
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Attack</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Warhammer</td>
+                                    <td class="pc-col-num">+7</td>
+                                    <td class="pc-col-num">8</td>
+                                    <td>A heavy hammer.</td>
+                                </tr>
+                                
+                            </tbody>
+                        </table>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Spellcasting</h4>
+                        
+                        <p class="pc-empty">No spells prepared or known.</p>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Equipment &amp; Currency</h4>
+                        
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Chain Mail</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Shield</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                </tr>
+                                
+                            </tbody>
+                        </table>
+                        
+
+                        
+                        <div class="pc-currency-row" aria-label="Currency">
+                            <div class="pc-coin pc-coin-gp">
+                                <span class="pc-coin-label">GP</span>
+                                <span class="pc-coin-val">15</span>
+                            </div>
+                            <div class="pc-coin pc-coin-sp">
+                                <span class="pc-coin-label">SP</span>
+                                <span class="pc-coin-val">0</span>
+                            </div>
+                            <div class="pc-coin pc-coin-cp">
+                                <span class="pc-coin-label">CP</span>
+                                <span class="pc-coin-val">0</span>
+                            </div>
+                        </div>
+                        
+                    </section>
+                </div>
+
+                <div class="pc-col-secondary">
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Skills</h4>
+                        
+                        <ul class="pc-skills-list">
+                            
+                            <li class="pc-skill-item">
+                                <div class="pc-skill-header">
+                                    <span class="pc-skill-prof is-proficient" title="Proficient" aria-label="Proficient">&#9679;</span>
+                                    <span class="pc-skill-name">Athletics</span>
+                                    <span class="pc-skill-attr">Str</span>
+                                </div>
+                                
+                                <p class="pc-skill-desc">Physical strength.</p>
+                                
+                            </li>
+                            
+                            <li class="pc-skill-item">
+                                <div class="pc-skill-header">
+                                    <span class="pc-skill-prof is-proficient" title="Proficient" aria-label="Proficient">&#9679;</span>
+                                    <span class="pc-skill-name">Intimidation</span>
+                                    <span class="pc-skill-attr">Cha</span>
+                                </div>
+                                
+                                <p class="pc-skill-desc">Scaring people.</p>
+                                
+                            </li>
+                            
+                        </ul>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Features &amp; Traits</h4>
+                        
+                        <div class="pc-features-list">
+                            
+                            <div class="pc-feature-item">
+                                <div class="pc-feature-name">Action Surge</div>
+                                <p class="pc-feature-desc">Take one additional action on your turn.</p>
+                            </div>
+                            
+                            <div class="pc-feature-item">
+                                <div class="pc-feature-name">Second Wind</div>
+                                <p class="pc-feature-desc">Regain 1d10 + 5 HP as a bonus action.</p>
+                            </div>
+                            
+                        </div>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Proficiencies &amp; Languages</h4>
+                        <dl class="pc-prof-list">
+                            <div class="pc-prof-row">
+                                <dt>Armor</dt>
+                                <dd>All armor, Shields</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Weapons</dt>
+                                <dd>Simple weapons, Martial weapons</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Tools</dt>
+                                <dd>Smith's tools, Brewer's supplies</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Languages</dt>
+                                <dd>Common, Dwarvish</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
+                        <div class="pc-personality-grid">
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Personality Traits</span>
+                                <p>I'm always polite and respectful.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Ideals</span>
+                                <p>Responsibility. I do what I must and obey just authority.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Bonds</span>
+                                <p>I would lay down my life for the people I served with.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Flaws</span>
+                                <p>I have little respect for anyone who is not a proven warrior.</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </article>
+        
+    </div>
+    
+</div>
+</body>
+</html>

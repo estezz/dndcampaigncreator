@@ -63,3 +63,30 @@ class TestCampaignTemplates:
         output_file_path = (base_path / "player.html")
         with open(file=output_file_path, mode='w', encoding='utf-8') as pl:
             pl.write(rendered_content)
+
+    def test_monsters_and_npcs_render_only_generated_ac_hp_and_5e_modifiers(self, env):
+        """Verify monsters.html and npcs.html have no hardcoded AC/HP placeholders or stray text."""
+        file_path = (base_path / ".." / "resources" / "campaign.json").resolve()
+        with open(file_path, mode="r", encoding="utf-8") as f:
+            context = json.load(f)
+
+        # Monster Spectral Guardian has AC=13, HP=45, Str=1 (-5), Dex=14 (+2)
+        monsters_html = env.get_template("monsters.html").render(context)
+        assert "15 (natural armor)" not in monsters_html
+        assert "<h4>Armor Class</h4>" in monsters_html
+        assert "<p>13</p>" in monsters_html
+        assert "1 (-5)" in monsters_html
+        assert "14 (+2)" in monsters_html
+        assert "+-" not in monsters_html
+
+        # NPC Julianne Blackwood has AC=10, HP=8, Str=8 (-1), Int=14 (+2)
+        npcs_html = env.get_template("npcs.html").render(context)
+        assert "15 (natural armor)" not in npcs_html
+        assert "<p>45</p>" not in npcs_html
+        assert "Tharivol" not in npcs_html
+        assert "<h4>Armor Class</h4>" in npcs_html
+        assert "<p>10</p>" in npcs_html
+        assert "<p>8</p>" in npcs_html
+        assert "8 (-1)" in npcs_html
+        assert "14 (+2)" in npcs_html
+        assert "last surviving member of the Blackwood line" in npcs_html

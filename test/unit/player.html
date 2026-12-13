@@ -1,300 +1,380 @@
-<title>D&ampD 5e Character View</title>
 
 
-<div class="sheet">
-
-    <header>
-        <div class="char-name">
-            <span class="label">Name</span>
-            <div class="data">Elandor Sunwhisper</div>
-            <div class="data">
-                <span class="label">Description</span>
-                <div class="description">A tall, slender elf with silver hair and eyes that glow faintly when he casts
-                    spells. He wears deep blue robes embroidered with silver thread.</div>
-            </div>
+<div id="player_characters" class="section">
+    <div class="section-header">
+        <h2>11. Player Character Sheets</h2>
+        <div class="section-header-actions">
+            
+            <button type="button" class="edit-section-btn" data-section-id="player_characters" data-section-label="11. Player Character Sheets">Edit</button>
         </div>
-        <div class="header-stats">
-            <div>
-                <span class="label">Class &amp Level</span>
-                <div class="data">Wizard (3)</div>
-            </div>
-            <div>
-                <span class="label">Background</span>
-                <div class="data">Sage</div>
-            </div>
-            <div>
-                <span class="label">Race</span>
-                <div class="data">High Elf</div>
-            </div>
-            <div>
-                <span class="label">Alignment</span>
-                <div class="data">Chaotic Good</div>
-            </div>
-            <div>
-                <span class="label">XP</span>
-                <div class="data"></div>
-            </div>
-        </div>
-    </header>
-
-    <div class="main-grid">
-
-        <div class="col-left">
-
-            <div class="attr-box">
-                <span class="label">Strength</span>
-                <span class="attr-score">8</span>
-                <span class="attr-mod">-2</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Dexterity</span>
-                <span class="attr-score">14</span>
-                <span class="attr-mod">4</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Constitution</span>
-                <span class="attr-score">14</span>
-                <span class="attr-mod">4</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Intelligence</span>
-                <span class="attr-score">16</span>
-                <span class="attr-mod">6</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Wisdom</span>
-                <span class="attr-score">12</span>
-                <span class="attr-mod">2</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Charisma</span>
-                <span class="attr-score">10</span>
-                <span class="attr-mod">0</span>
-            </div>
-
-            <div class="skills-list">
-
-                <div class="skill-row">
-                    <span class="skill-prof"></span>
-                    <span class="skill-name">Arcana</span>
-                    <span class="skill-desc">Measures your ability to recall lore about spells, magic items, eldritch
-                        symbols, magical traditions, the planes of existence, and the inhabitants of those
-                        planes.</span>
-                    <span class="skill-attr">Int</span>
-                </div>
-
-                <div class="skill-row">
-                    <span class="skill-prof"></span>
-                    <span class="skill-name">History</span>
-                    <span class="skill-desc">Measures your ability to recall lore about historical events, legendary
-                        people, ancient kingdoms, past disputes, recent wars, and lost civilizations.</span>
-                    <span class="skill-attr">Int</span>
-                </div>
-
-                <div class="skill-row">
-                    <span class="skill-prof"></span>
-                    <span class="skill-name">Investigation</span>
-                    <span class="skill-desc">Measures your ability to deduce the location of a hidden object, discern
-                        from the appearance of a wound what kind of weapon dealt it, or determine the weakest point in a
-                        tunnel that could cause it to collapse.</span>
-                    <span class="skill-attr">Int</span>
-                </div>
-
-            </div>
-        </div>
-
-        <div class="col-center">
-
-            <div class="combat-row">
-                <div class="shield-box">
-                    <span class="stat-label">Armor Class</span>
-                    <span class="stat-val">12</span>
-                </div>
-                <div class="box-square">
-                    <span class="stat-label">Initiative</span>
-                    <span class="stat-val">2</span>
-                </div>
-                <div class="box-square">
-                    <span class="stat-label">Speed</span>
-                    <span class="stat-val">30</span>
-                </div>
-            </div>
-
-            <div class="hp-container">
-                <div
-                    style="display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; margin-bottom: 5px;">
-                    <span class="label">Max Hit Points</span>
-                    <span class="data">20</span>
-                </div>
-                <span class="label">Current Hit Points</span>
-                <div class="data data-lg" style="height: 40px; padding-top: 5px;">20</div>
-            </div>
-
-            <h3 style="font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #333;">Spellcasting</h3>
-            <table class="attacks-table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Level</th>
-                        <th>Description</th>
-                        <th>Bonus</th>
-                        <th>Damage/Type</th>
-                    </tr>
-                </thead>
-                <tbody>
-
-                    <tr>
-                        <td>Magic Missile</td>
-                        <td>1</td>
-                        <td>You create three glowing darts of magical force. Each dart hits a creature of your choice
-                            that you can see within range.</td>
-                        <td>0</td>
-                        <td>10</td>
-                    </tr>
-
-                    <tr>
-                        <td>Burning Hands</td>
-                        <td>1</td>
-                        <td>As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames
-                            shoots forth from your outstretched fingertips.</td>
-                        <td>0</td>
-                        <td>11</td>
-                    </tr>
-
-                    <tr>
-                        <td>Misty Step</td>
-                        <td>2</td>
-                        <td>Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that
-                            you can see.</td>
-                        <td>0</td>
-                        <td>0</td>
-                    </tr>
-
-                </tbody>
-            </table>
-
-            <h3 style="font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #333;">Attacks</h3>
-            <table class="attacks-table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Description</th>
-                        <th>Bonus</th>
-                        <th>Damage/Type</th>
-                    </tr>
-                </thead>
-                <tbody>
-
-                    <tr>
-                        <td>Dagger</td>
-                        <td>Melee or Ranged Weapon Attack</td>
-                        <td>4</td>
-                        <td>4</td>
-                    </tr>
-
-                    <tr>
-                        <td>Fire Bolt</td>
-                        <td>Ranged Spell Attack. You hurl a mote of fire at a creature or object within range.</td>
-                        <td>5</td>
-                        <td>6</td>
-                    </tr>
-
-                </tbody>
-            </table>
-
-            <div style="margin-top: 20px;">
-                <span class="label">Equipment</span>
-                <table class="attacks-table">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Bonus</th>
-                            <th>Damage/Type</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-
-                        <tr>
-                            <td>Spellbook</td>
-                            <td>0</td>
-                            <td>0</td>
-                        </tr>
-
-                        <tr>
-                            <td>Arcane Focus (Staff)</td>
-                            <td>0</td>
-                            <td>0</td>
-                        </tr>
-
-                        <tr>
-                            <td>Scholar&#39;s Pack</td>
-                            <td>0</td>
-                            <td>0</td>
-                        </tr>
-
-                    </tbody>
-                </table>
-                <div style="display: flex; gap: 15px; margin-top: 10px;">
-                    <div><span class="label">GP</span> <span class="data">150</span></div>
-                    <div><span class="label">SP</span> <span class="data">40</span></div>
-                    <div><span class="label">CP</span> <span class="data">12</span></div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="col-right">
-            <div class="panel">
-                <h3>Features &amp Traits</h3>
-
-                <div class="feature-item">
-                    <div class="feature-name">Arcane Recovery</div>
-                    <div class="feature-desc">Once per day when you finish a short rest, you can choose expended spell
-                        slots to recover.</div>
-                </div>
-
-                <div class="feature-item">
-                    <div class="feature-name">Darkvision</div>
-                    <div class="feature-desc">Accustomed to twilit forests and the night sky, you have superior vision
-                        in dark and dim conditions.</div>
-                </div>
-
-                <div class="feature-item">
-                    <div class="feature-name">Fey Ancestry</div>
-                    <div class="feature-desc">You have advantage on saving throws against being charmed, and magic
-                        can&#39;t put you to sleep.</div>
-                </div>
-
-                <h3>Proficiencies</h3>
-                <div class="feature-desc">
-                    <strong>Armor:</strong> <br>
-                    <strong>Weapons:</strong> Daggers, Darts, Slings, Quarterstaffs, Light Crossbows, Longsword,
-                    Shortsword, Shortbow, Longbow<br>
-                    <strong>Tools:</strong> <br>
-                    <strong>Languages:</strong> Common, Elvish, Draconic, Dwarvish<br>
-                </div>
-                <h3>Personality</h3>
-                <div class="feature-desc">
-                    <div class="feature-name">
-                        <strong>Personality Traits</strong>
-                        <span>I use polysyllabic words that convey the impression of great erudition.</span>
-                    </div>live server
-                    <div class="feature-name">
-                        <strong>Ideals</strong>
-                        <span>Knowledge. The path to power and self-improvement is through knowledge.</span>
-                    </div>
-                    <div class="feature-name">
-                        <strong>Bonds</strong>
-                        <span>I&#39;ve been searching my whole life for the answer to a specific question.</span>
-                    </div>
-                    <div class="feature-name">
-                        <strong>Flaws</strong>
-                        <span>I speak without thinking and invariably insult others.</span>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
     </div>
+    <div id="syncPartyStatus" class="edit-status" aria-live="polite" style="display: none; margin-bottom: 12px;"></div>
+    <div id="syncPartyError" class="edit-error" role="alert" style="display: none; margin-bottom: 12px;"></div>
+
+    
+    <div class="pc-sheets-stack">
+        
+        <article class="sheet character-sheet">
+            <header class="pc-header">
+                
+                <div class="pc-portrait">
+                    <img src="https://example.com/images/elandor_wizard.png" alt="A portrait of Elandor holding a glowing staff." />
+                </div>
+                
+
+                <div class="pc-identity">
+                    <div class="pc-title-row">
+                        <h3 class="pc-name">Elandor Sunwhisper</h3>
+                        <div class="pc-title-actions">
+                            <span class="pc-class-badge">Wizard &bull; Level 3</span>
+                            <button type="button" class="edit-character-btn" data-character-index="0" data-character-name="Elandor Sunwhisper">Edit Character</button>
+                        </div>
+                    </div>
+
+                    <div class="pc-meta-grid">
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Race</span>
+                            <span class="pc-value">High Elf</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Background</span>
+                            <span class="pc-value">Sage</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Alignment</span>
+                            <span class="pc-value">Chaotic Good</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Experience (XP)</span>
+                            <span class="pc-value">900</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Proficiency Bonus</span>
+                            <span class="pc-value">+2</span>
+                        </div>
+                    </div>
+
+                    
+                    <div class="pc-description-box">
+                        <span class="pc-label">Description</span>
+                        <p class="pc-description">A tall, slender elf with silver hair and eyes that glow faintly when he casts spells. He wears deep blue robes embroidered with silver thread.</p>
+                    </div>
+                    
+                </div>
+            </header>
+
+            <section class="pc-abilities-bar" aria-label="Ability Scores">
+                
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Strength">Strength</span>
+                    <span class="pc-ability-mod">-1</span>
+                    <span class="pc-ability-score">8</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Dexterity">Dexterity</span>
+                    <span class="pc-ability-mod">+2</span>
+                    <span class="pc-ability-score">14</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Constitution">Constitution</span>
+                    <span class="pc-ability-mod">+2</span>
+                    <span class="pc-ability-score">14</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Intelligence">Intelligence</span>
+                    <span class="pc-ability-mod">+3</span>
+                    <span class="pc-ability-score">16</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Wisdom">Wisdom</span>
+                    <span class="pc-ability-mod">+1</span>
+                    <span class="pc-ability-score">12</span>
+                </div>
+                
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="Charisma">Charisma</span>
+                    <span class="pc-ability-mod">+0</span>
+                    <span class="pc-ability-score">10</span>
+                </div>
+                
+            </section>
+
+            <div class="pc-body-grid">
+                <div class="pc-col-primary">
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Combat &amp; Vitals</h4>
+                        <div class="pc-combat-grid">
+                            <div class="pc-vital-box pc-vital-ac">
+                                <span class="pc-vital-label">Armor Class</span>
+                                <span class="pc-vital-val">12</span>
+                            </div>
+                            <div class="pc-vital-box">
+                                <span class="pc-vital-label">Initiative</span>
+                                <span class="pc-vital-val">+2</span>
+                            </div>
+                            <div class="pc-vital-box">
+                                <span class="pc-vital-label">Speed</span>
+                                <span class="pc-vital-val">30 ft</span>
+                                
+                            </div>
+                            <div class="pc-vital-box pc-vital-hp">
+                                <span class="pc-vital-label">Hit Points</span>
+                                <span class="pc-vital-val">20</span>
+                                <span class="pc-vital-sub">Max 20</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Attacks</h4>
+                        
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Attack</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Dagger</td>
+                                    <td class="pc-col-num">+4</td>
+                                    <td class="pc-col-num">4</td>
+                                    <td>Melee or Ranged Weapon Attack</td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Fire Bolt</td>
+                                    <td class="pc-col-num">+5</td>
+                                    <td class="pc-col-num">6</td>
+                                    <td>Ranged Spell Attack. You hurl a mote of fire at a creature or object within range.</td>
+                                </tr>
+                                
+                            </tbody>
+                        </table>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Spellcasting</h4>
+                        
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Spell</th>
+                                    <th class="pc-col-num">Level</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Magic Missile</td>
+                                    <td class="pc-col-num">1</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">10</td>
+                                    <td>You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range.</td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Burning Hands</td>
+                                    <td class="pc-col-num">1</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">11</td>
+                                    <td>As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips.</td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Misty Step</td>
+                                    <td class="pc-col-num">2</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td>Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that you can see.</td>
+                                </tr>
+                                
+                            </tbody>
+                        </table>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Equipment &amp; Currency</h4>
+                        
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Spellbook</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Arcane Focus (Staff)</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                </tr>
+                                
+                                <tr>
+                                    <td class="pc-cell-strong">Scholar&#39;s Pack</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                    <td class="pc-col-num">&mdash;</td>
+                                </tr>
+                                
+                            </tbody>
+                        </table>
+                        
+
+                        
+                        <div class="pc-currency-row" aria-label="Currency">
+                            <div class="pc-coin pc-coin-gp">
+                                <span class="pc-coin-label">GP</span>
+                                <span class="pc-coin-val">150</span>
+                            </div>
+                            <div class="pc-coin pc-coin-sp">
+                                <span class="pc-coin-label">SP</span>
+                                <span class="pc-coin-val">40</span>
+                            </div>
+                            <div class="pc-coin pc-coin-cp">
+                                <span class="pc-coin-label">CP</span>
+                                <span class="pc-coin-val">12</span>
+                            </div>
+                        </div>
+                        
+                    </section>
+                </div>
+
+                <div class="pc-col-secondary">
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Skills</h4>
+                        
+                        <ul class="pc-skills-list">
+                            
+                            <li class="pc-skill-item">
+                                <div class="pc-skill-header">
+                                    <span class="pc-skill-prof is-proficient" title="Proficient" aria-label="Proficient">&#9679;</span>
+                                    <span class="pc-skill-name">Arcana</span>
+                                    <span class="pc-skill-attr">Int</span>
+                                </div>
+                                
+                                <p class="pc-skill-desc">Measures your ability to recall lore about spells, magic items, eldritch symbols, magical traditions, the planes of existence, and the inhabitants of those planes.</p>
+                                
+                            </li>
+                            
+                            <li class="pc-skill-item">
+                                <div class="pc-skill-header">
+                                    <span class="pc-skill-prof is-proficient" title="Proficient" aria-label="Proficient">&#9679;</span>
+                                    <span class="pc-skill-name">History</span>
+                                    <span class="pc-skill-attr">Int</span>
+                                </div>
+                                
+                                <p class="pc-skill-desc">Measures your ability to recall lore about historical events, legendary people, ancient kingdoms, past disputes, recent wars, and lost civilizations.</p>
+                                
+                            </li>
+                            
+                            <li class="pc-skill-item">
+                                <div class="pc-skill-header">
+                                    <span class="pc-skill-prof is-proficient" title="Proficient" aria-label="Proficient">&#9679;</span>
+                                    <span class="pc-skill-name">Investigation</span>
+                                    <span class="pc-skill-attr">Int</span>
+                                </div>
+                                
+                                <p class="pc-skill-desc">Measures your ability to deduce the location of a hidden object, discern from the appearance of a wound what kind of weapon dealt it, or determine the weakest point in a tunnel that could cause it to collapse.</p>
+                                
+                            </li>
+                            
+                        </ul>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Features &amp; Traits</h4>
+                        
+                        <div class="pc-features-list">
+                            
+                            <div class="pc-feature-item">
+                                <div class="pc-feature-name">Arcane Recovery</div>
+                                <p class="pc-feature-desc">Once per day when you finish a short rest, you can choose expended spell slots to recover.</p>
+                            </div>
+                            
+                            <div class="pc-feature-item">
+                                <div class="pc-feature-name">Darkvision</div>
+                                <p class="pc-feature-desc">Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions.</p>
+                            </div>
+                            
+                            <div class="pc-feature-item">
+                                <div class="pc-feature-name">Fey Ancestry</div>
+                                <p class="pc-feature-desc">You have advantage on saving throws against being charmed, and magic can&#39;t put you to sleep.</p>
+                            </div>
+                            
+                        </div>
+                        
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Proficiencies &amp; Languages</h4>
+                        <dl class="pc-prof-list">
+                            <div class="pc-prof-row">
+                                <dt>Armor</dt>
+                                <dd>None</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Weapons</dt>
+                                <dd>Daggers, Darts, Slings, Quarterstaffs, Light Crossbows, Longsword, Shortsword, Shortbow, Longbow</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Tools</dt>
+                                <dd>None</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Languages</dt>
+                                <dd>Common, Elvish, Draconic, Dwarvish</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
+                        <div class="pc-personality-grid">
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Personality Traits</span>
+                                <p>I use polysyllabic words that convey the impression of great erudition.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Ideals</span>
+                                <p>Knowledge. The path to power and self-improvement is through knowledge.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Bonds</span>
+                                <p>I&#39;ve been searching my whole life for the answer to a specific question.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Flaws</span>
+                                <p>I speak without thinking and invariably insult others.</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </article>
+        
+    </div>
+    
 </div>

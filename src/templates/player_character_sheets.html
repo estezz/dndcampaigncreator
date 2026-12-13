@@ -1,228 +1,311 @@
-<title>D&ampD 5e Character View</title>
-
-<div class="sheet">
-    {% for character in playerCharacters %}
-
-    <header>
-        <div class="char-name">
-            <span class="label">Name</span>
-            <div class="data">{{character.name}}</div>
-            <div class="data">
-                <span class="label">Description</span>
-                <div class="description">{{character.description}}</div>
-            </div>
-        </div>
-        <div class="header-stats">
-            <div>
-                <span class="label">Class &amp Level</span>
-                <div class="data">{{character.characterClass}} ({{character.level}})</div>
-            </div>
-            <div>
-                <span class="label">Background</span>
-                <div class="data">{{character.background}}</div>
-            </div>
-            <div>
-                <span class="label">Race</span>
-                <div class="data">{{character.race}}</div>
-            </div>
-            <div>
-                <span class="label">Alignment</span>
-                <div class="data">{{character.alignment}}</div>
-            </div>
-            <div>
-                <span class="label">XP</span>
-                <div class="data">{{character.XP}}</div>
-            </div>
-        </div>
-    </header>
-
-    <div class="main-grid">
-
-        <div class="col-left">
-
-            <div class="attr-box">
-                <span class="label">Strength</span>
-                <span class="attr-score">{{character.stats.Str}}</span>
-                <span class="attr-mod">{{character.stats.Str - 10}}</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Dexterity</span>
-                <span class="attr-score">{{character.stats.Dex}}</span>
-                <span class="attr-mod">{{character.stats.Dex - 10}}</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Constitution</span>
-                <span class="attr-score">{{character.stats.Con}}</span>
-                <span class="attr-mod">{{character.stats.Con - 10}}</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Intelligence</span>
-                <span class="attr-score">{{character.stats.Int}}</span>
-                <span class="attr-mod">{{character.stats.Int - 10}}</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Wisdom</span>
-                <span class="attr-score">{{character.stats.Wis}}</span>
-                <span class="attr-mod">{{character.stats.Wis - 10}}</span>
-            </div>
-            <div class="attr-box">
-                <span class="label">Charisma</span>
-                <span class="attr-score">{{character.stats.Cha}}</span>
-                <span class="attr-mod">{{character.stats.Cha - 10 }}</span>
-            </div>
-
-            <div class="skills-list">
-                {% for skill in character.skills %}
-                <div class="skill-row">
-                    <span class="skill-prof">{{skill.proficency}}</span>
-                    <span class="skill-name">{{skill.name}}</span>
-                    <span class="skill-desc">{{skill.description}}</span>
-                    <span class="skill-attr">{{skill.attribute}}</span>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-
-        <div class="col-center">
-
-            <div class="combat-row">
-                <div class="shield-box">
-                    <span class="stat-label">Armor Class</span>
-                    <span class="stat-val">{{character.stats.AC}}</span>
-                </div>
-                <div class="box-square">
-                    <span class="stat-label">Initiative</span>
-                    <span class="stat-val">{{character.stats.Initiative}}</span>
-                </div>
-                <div class="box-square">
-                    <span class="stat-label">Speed</span>
-                    <span class="stat-val">{{character.stats.Speed}}</span>
-                </div>
-            </div>
-
-            <div class="hp-container">
-                <div
-                    style="display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; margin-bottom: 5px;">
-                    <span class="label">Max Hit Points</span>
-                    <span class="data">{{character.stats.HP}}</span>
-                </div>
-                <span class="label">Current Hit Points</span>
-                <div class="data data-lg" style="height: 40px; padding-top: 5px;">{{character.stats.HP}}</div>
-            </div>
-
-            <h3 style="font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #333;">Spellcasting</h3>
-            <table class="attacks-table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Level</th>
-                        <th>Description</th>
-                        <th>Bonus</th>
-                        <th>Damage/Type</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {%for spell in character.spells %}
-                    <tr>
-                        <td>{{spell.name}}</td>
-                        <td>{{spell.level}}</td>
-                        <td>{{spell.description}}</td>
-                        <td>{{spell.bonus}}</td>
-                        <td>{{spell.damage}}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-
-            <h3 style="font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #333;">Attacks</h3>
-            <table class="attacks-table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Description</th>
-                        <th>Bonus</th>
-                        <th>Damage/Type</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {%for attack in character.attacks %}
-                    <tr>
-                        <td>{{attack.name}}</td>
-                        <td>{{attack.description}}</td>
-                        <td>{{attack.bonus}}</td>
-                        <td>{{attack.damage}}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-
-            <div style="margin-top: 20px;">
-                <span class="label">Equipment</span>
-                <table class="attacks-table">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Bonus</th>
-                            <th>Damage/Type</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {%for eguipment in character.equipment %}
-                        <tr>
-                            <td>{{eguipment.name}}</td>
-                            <td>{{eguipment.bonus}}</td>
-                            <td>{{eguipment.damage}}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                <div style="display: flex; gap: 15px; margin-top: 10px;">
-                    <div><span class="label">GP</span> <span class="data">{{character.money.goldPieces}}</span></div>
-                    <div><span class="label">SP</span> <span class="data">{{character.money.silverPieces}}</span></div>
-                    <div><span class="label">CP</span> <span class="data">{{character.money.copperPieces}}</span></div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="col-right">
-            <div class="panel">
-                <h3>Features &amp Traits</h3>
-                {%for feature in character.features %}
-                <div class="feature-item">
-                    <div class="feature-name">{{feature.name}}</div>
-                    <div class="feature-desc">{{feature.description}}</div>
-                </div>
-                {% endfor %}
-                <h3>Proficiencies</h3>
-                <div class="feature-desc">
-                    <strong>Armor:</strong> {{ character.proficienciesArmor | join(', ') }}<br>
-                    <strong>Weapons:</strong> {{ character.proficienciesWeapons | join(', ')}}<br>
-                    <strong>Tools:</strong> {{ character.proficienciesTools | join(', ')}}<br>
-                    <strong>Languages:</strong> {{ character.proficienciesLanguages | join(', ')}}<br>
-                </div>
-                <h3>Personality</h3>
-                <div class="feature-desc">
-                    <div class="feature-name">
-                        <strong>Personality Traits</strong>
-                        <span>{{character.personalityTraits}}</span>
-                    </div>
-                    <div class="feature-name">
-                        <strong>Ideals</strong>
-                        <span>{{character.ideals}}</span>
-                    </div>
-                    <div class="feature-name">
-                        <strong>Bonds</strong>
-                        <span>{{character.bonds}}</span>
-                    </div>
-                    <div class="feature-name">
-                        <strong>Flaws</strong>
-                        <span>{{character.flaws}}</span>
-                    </div>
-                </div>
-            </div>
-
+{% macro format_mod(score) -%}
+    {%- set mod = (score - 10) // 2 -%}
+    {%- if mod >= 0 %}+{{ mod }}{% else %}{{ mod }}{% endif -%}
+{%- endmacro %}
+{% macro format_signed(val) -%}
+    {%- if val >= 0 %}+{{ val }}{% else %}{{ val }}{% endif -%}
+{%- endmacro %}
+<div id="player_characters" class="section">
+    <div class="section-header">
+        <h2>11. Player Character Sheets</h2>
+        <div class="section-header-actions">
+            {% if partySize is defined and partySize and (playerCharacters | length) < partySize %}
+            <button type="button" class="sync-party-btn" data-party-size="{{ partySize }}">Generate Missing Sheets ({{ playerCharacters | length }}/{{ partySize }})</button>
+            {% endif %}
+            <button type="button" class="edit-section-btn" data-section-id="player_characters" data-section-label="11. Player Character Sheets">Edit</button>
         </div>
     </div>
-    {% endfor %}
+    <div id="syncPartyStatus" class="edit-status" aria-live="polite" style="display: none; margin-bottom: 12px;"></div>
+    <div id="syncPartyError" class="edit-error" role="alert" style="display: none; margin-bottom: 12px;"></div>
+
+    {% if playerCharacters %}
+    <div class="pc-sheets-stack">
+        {% for character in playerCharacters %}
+        <article class="sheet character-sheet">
+            <header class="pc-header">
+                {% if character.image and character.image.url %}
+                <div class="pc-portrait">
+                    <img src="{{ character.image.url }}" alt="{{ character.image.description or character.name }}" />
+                </div>
+                {% endif %}
+
+                <div class="pc-identity">
+                    <div class="pc-title-row">
+                        <h3 class="pc-name">{{ character.name }}</h3>
+                        <div class="pc-title-actions">
+                            <span class="pc-class-badge">{{ character.characterClass }} &bull; Level {{ character.level }}</span>
+                            <button type="button" class="edit-character-btn" data-character-index="{{ loop.index0 }}" data-character-name="{{ character.name }}">Edit Character</button>
+                        </div>
+                    </div>
+
+                    <div class="pc-meta-grid">
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Race</span>
+                            <span class="pc-value">{{ character.race }}</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Background</span>
+                            <span class="pc-value">{{ character.background }}</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Alignment</span>
+                            <span class="pc-value">{{ character.alignment }}</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Experience (XP)</span>
+                            <span class="pc-value">{{ character.stats.XP }}</span>
+                        </div>
+                        <div class="pc-meta-item">
+                            <span class="pc-label">Proficiency Bonus</span>
+                            <span class="pc-value">{{ format_signed(character.stats.PB) }}</span>
+                        </div>
+                    </div>
+
+                    {% if character.description %}
+                    <div class="pc-description-box">
+                        <span class="pc-label">Description</span>
+                        <p class="pc-description">{{ character.description }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </header>
+
+            <section class="pc-abilities-bar" aria-label="Ability Scores">
+                {% set abilities = [
+                    ("Strength", "STR", character.stats.Str),
+                    ("Dexterity", "DEX", character.stats.Dex),
+                    ("Constitution", "CON", character.stats.Con),
+                    ("Intelligence", "INT", character.stats.Int),
+                    ("Wisdom", "WIS", character.stats.Wis),
+                    ("Charisma", "CHA", character.stats.Cha)
+                ] %}
+                {% for full_name, abbr, score in abilities %}
+                <div class="pc-ability-card">
+                    <span class="pc-ability-name" title="{{ full_name }}">{{ full_name }}</span>
+                    <span class="pc-ability-mod">{{ format_mod(score) }}</span>
+                    <span class="pc-ability-score">{{ score }}</span>
+                </div>
+                {% endfor %}
+            </section>
+
+            <div class="pc-body-grid">
+                <div class="pc-col-primary">
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Combat &amp; Vitals</h4>
+                        <div class="pc-combat-grid">
+                            <div class="pc-vital-box pc-vital-ac">
+                                <span class="pc-vital-label">Armor Class</span>
+                                <span class="pc-vital-val">{{ character.stats.AC }}</span>
+                            </div>
+                            <div class="pc-vital-box">
+                                <span class="pc-vital-label">Initiative</span>
+                                <span class="pc-vital-val">{{ format_signed(character.stats.Initiative) }}</span>
+                            </div>
+                            <div class="pc-vital-box">
+                                <span class="pc-vital-label">Speed</span>
+                                <span class="pc-vital-val">{{ character.stats.Speed }} ft</span>
+                                {% if character.stats.Swim and character.stats.Swim > 0 %}
+                                <span class="pc-vital-sub">Swim {{ character.stats.Swim }} ft</span>
+                                {% endif %}
+                            </div>
+                            <div class="pc-vital-box pc-vital-hp">
+                                <span class="pc-vital-label">Hit Points</span>
+                                <span class="pc-vital-val">{{ character.stats.HP }}</span>
+                                <span class="pc-vital-sub">Max {{ character.stats.HP }}</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Attacks</h4>
+                        {% if character.attacks %}
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Attack</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attack in character.attacks %}
+                                <tr>
+                                    <td class="pc-cell-strong">{{ attack.name }}</td>
+                                    <td class="pc-col-num">{% if attack.bonus %}{{ format_signed(attack.bonus) }}{% else %}&mdash;{% endif %}</td>
+                                    <td class="pc-col-num">{% if attack.damage %}{{ attack.damage }}{% else %}&mdash;{% endif %}</td>
+                                    <td>{{ attack.description }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p class="pc-empty">No attacks listed.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Spellcasting</h4>
+                        {% if character.spells %}
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Spell</th>
+                                    <th class="pc-col-num">Level</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for spell in character.spells %}
+                                <tr>
+                                    <td class="pc-cell-strong">{{ spell.name }}</td>
+                                    <td class="pc-col-num">{% if spell.level == 0 %}Cantrip{% else %}{{ spell.level }}{% endif %}</td>
+                                    <td class="pc-col-num">{% if spell.bonus %}{{ format_signed(spell.bonus) }}{% else %}&mdash;{% endif %}</td>
+                                    <td class="pc-col-num">{% if spell.damage %}{{ spell.damage }}{% else %}&mdash;{% endif %}</td>
+                                    <td>{{ spell.description }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p class="pc-empty">No spells prepared or known.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Equipment &amp; Currency</h4>
+                        {% if character.equipment %}
+                        <table class="pc-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="pc-col-num">Bonus</th>
+                                    <th class="pc-col-num">Damage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in character.equipment %}
+                                <tr>
+                                    <td class="pc-cell-strong">{{ item.name }}</td>
+                                    <td class="pc-col-num">{% if item.bonus %}{{ format_signed(item.bonus) }}{% else %}&mdash;{% endif %}</td>
+                                    <td class="pc-col-num">{% if item.damage %}{{ item.damage }}{% else %}&mdash;{% endif %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p class="pc-empty">No equipment listed.</p>
+                        {% endif %}
+
+                        {% if character.money %}
+                        <div class="pc-currency-row" aria-label="Currency">
+                            <div class="pc-coin pc-coin-gp">
+                                <span class="pc-coin-label">GP</span>
+                                <span class="pc-coin-val">{{ character.money.goldPieces }}</span>
+                            </div>
+                            <div class="pc-coin pc-coin-sp">
+                                <span class="pc-coin-label">SP</span>
+                                <span class="pc-coin-val">{{ character.money.silverPieces }}</span>
+                            </div>
+                            <div class="pc-coin pc-coin-cp">
+                                <span class="pc-coin-label">CP</span>
+                                <span class="pc-coin-val">{{ character.money.copperPieces }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </section>
+                </div>
+
+                <div class="pc-col-secondary">
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Skills</h4>
+                        {% if character.skills %}
+                        <ul class="pc-skills-list">
+                            {% for skill in character.skills %}
+                            <li class="pc-skill-item">
+                                <div class="pc-skill-header">
+                                    <span class="pc-skill-prof {% if skill.proficiency %}is-proficient{% endif %}" title="{% if skill.proficiency %}Proficient{% else %}Not proficient{% endif %}" aria-label="{% if skill.proficiency %}Proficient{% else %}Not proficient{% endif %}">{% if skill.proficiency %}&#9679;{% else %}&#9675;{% endif %}</span>
+                                    <span class="pc-skill-name">{{ skill.name }}</span>
+                                    <span class="pc-skill-attr">{{ skill.attribute }}</span>
+                                </div>
+                                {% if skill.description %}
+                                <p class="pc-skill-desc">{{ skill.description }}</p>
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="pc-empty">No skills listed.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Features &amp; Traits</h4>
+                        {% if character.features %}
+                        <div class="pc-features-list">
+                            {% for feature in character.features %}
+                            <div class="pc-feature-item">
+                                <div class="pc-feature-name">{{ feature.name }}</div>
+                                <p class="pc-feature-desc">{{ feature.description }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="pc-empty">No features listed.</p>
+                        {% endif %}
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Proficiencies &amp; Languages</h4>
+                        <dl class="pc-prof-list">
+                            <div class="pc-prof-row">
+                                <dt>Armor</dt>
+                                <dd>{{ character.proficienciesArmor | join(', ') if character.proficienciesArmor else 'None' }}</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Weapons</dt>
+                                <dd>{{ character.proficienciesWeapons | join(', ') if character.proficienciesWeapons else 'None' }}</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Tools</dt>
+                                <dd>{{ character.proficienciesTools | join(', ') if character.proficienciesTools else 'None' }}</dd>
+                            </div>
+                            <div class="pc-prof-row">
+                                <dt>Languages</dt>
+                                <dd>{{ character.proficienciesLanguages | join(', ') if character.proficienciesLanguages else 'None' }}</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
+                        <div class="pc-personality-grid">
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Personality Traits</span>
+                                <p>{{ character.personalityTraits }}</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Ideals</span>
+                                <p>{{ character.ideals }}</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Bonds</span>
+                                <p>{{ character.bonds }}</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Flaws</span>
+                                <p>{{ character.flaws }}</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="pc-empty">No player characters generated for this campaign.</p>
+    {% endif %}
 </div>

@@ -1,11 +1,219 @@
-<!-- The Modal -->
-<div id="myModal" class="modal">
+<!-- Campaign Section Edit Modal -->
+<div id="myModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalSectionTitle" aria-hidden="true">
+    <div id="editModalContent" class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalSectionTitle">Edit Section</h3>
+            <button type="button" id="closeModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Section edit mode">
+            <button type="button" class="mode-tab section-edit-mode-tab active" data-section-edit-mode="ai" role="tab" aria-selected="true">Edit with AI</button>
+            <button type="button" class="mode-tab section-edit-mode-tab" data-section-edit-mode="manual" role="tab" aria-selected="false">Edit Manually</button>
+        </div>
+        <form id="editForm" novalidate>
+            <input type="hidden" id="elementID" name="elementID" />
+            <input type="hidden" id="sectionEditMode" name="sectionEditMode" value="ai" />
+            <div id="aiSectionEditFields">
+                <label for="prompt" class="modal-label">Describe how you want to update this section:</label>
+                <textarea id="prompt" name="prompt" rows="4" placeholder="e.g., Make this encounter darker, add a twist, or swap a creature..."></textarea>
+            </div>
+            <div id="manualSectionEditFields" style="display: none;">
+                <div id="manualFieldsContainer" class="manual-fields-container"></div>
+                <label id="manualRegenerateImagesRow" class="manual-checkbox-row" style="display: none;">
+                    <input type="checkbox" id="manualRegenerateImages" />
+                    <span>Regenerate image(s) with AI if prompt changed</span>
+                </label>
+            </div>
+            <div id="editError" class="edit-error" role="alert" style="display: none;"></div>
+            <div id="editStatus" class="edit-status" aria-live="polite" style="display: none;">Updating section...</div>
+            <div class="modal-actions">
+                <button type="button" id="cancelEdit" class="modal-btn modal-btn-secondary">Cancel</button>
+                <button type="submit" id="submitEdit" class="modal-btn modal-btn-primary">Submit Edit</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Main Plot Step Subsection Modal -->
+<div id="subsectionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="subsectionModalTitle" aria-hidden="true">
     <div class="modal-content">
-        <form id="editForm">
-            <input type="text" id="elementID" for="elementID" />
-            <label for="prompt">Describe what you want:</label>
-            <input type="text" id="prompt" name="prompt">
-            <button id="submitEdit" >Submit Edit</button>
-        </form>        
+        <div class="modal-header">
+            <h3 id="subsectionModalTitle">Add Subsection</h3>
+            <button type="button" id="closeSubsectionModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Subsection creation mode">
+            <button type="button" class="mode-tab active" data-subsection-mode="ai" role="tab" aria-selected="true">Generate with AI</button>
+            <button type="button" class="mode-tab" data-subsection-mode="manual" role="tab" aria-selected="false">Manual</button>
+        </div>
+        <form id="subsectionForm" novalidate>
+            <input type="hidden" id="subsectionStepIndex" name="stepIndex" />
+            <input type="hidden" id="subsectionMode" name="mode" value="ai" />
+            <div id="aiSubsectionFields">
+                <label for="subsectionPrompt" class="modal-label">Describe the subsection you want the AI to generate:</label>
+                <textarea id="subsectionPrompt" name="prompt" rows="4" placeholder="e.g., Add a tense riddle encounter with a trapped guardian before they reach the vault..."></textarea>
+            </div>
+            <div id="manualSubsectionFields" style="display: none;">
+                <label for="subsectionTitle" class="modal-label">Subsection Title:</label>
+                <input type="text" id="subsectionTitle" name="title" class="modal-input" placeholder="e.g., The Hidden Cellar Door" />
+                <label for="subsectionDescription" class="modal-label">Subsection Description:</label>
+                <textarea id="subsectionDescription" name="description" rows="4" placeholder="Describe the scene, encounter, clues, or skill checks..."></textarea>
+            </div>
+            <div id="subsectionError" class="edit-error" role="alert" style="display: none;"></div>
+            <div id="subsectionStatus" class="edit-status" aria-live="polite" style="display: none;">Adding subsection...</div>
+            <div class="modal-actions">
+                <button type="button" id="cancelSubsection" class="modal-btn modal-btn-secondary">Cancel</button>
+                <button type="submit" id="submitSubsection" class="modal-btn modal-btn-primary">Add Subsection</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Individual Main Plot Step / Subsection Modal -->
+<div id="editPlotItemModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editPlotItemModalTitle" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="editPlotItemModalTitle">Edit Plot Step</h3>
+            <button type="button" id="closeEditPlotItemModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Plot edit mode">
+            <button type="button" class="mode-tab edit-plot-mode-tab active" data-edit-plot-mode="ai" role="tab" aria-selected="true">Edit with AI</button>
+            <button type="button" class="mode-tab edit-plot-mode-tab" data-edit-plot-mode="manual" role="tab" aria-selected="false">Manual</button>
+        </div>
+        <form id="editPlotItemForm" novalidate>
+            <input type="hidden" id="editPlotStepIndex" name="stepIndex" />
+            <input type="hidden" id="editPlotSubsectionIndex" name="subsectionIndex" />
+            <input type="hidden" id="editPlotMode" name="mode" value="ai" />
+            <div id="aiEditPlotFields">
+                <label for="editPlotPrompt" class="modal-label">Describe how you want the AI to update this item:</label>
+                <textarea id="editPlotPrompt" name="prompt" rows="4" placeholder="e.g., Raise the stakes with a timed collapsing ceiling trap..."></textarea>
+            </div>
+            <div id="manualEditPlotFields" style="display: none;">
+                <label for="editPlotTitle" class="modal-label">Title:</label>
+                <input type="text" id="editPlotTitle" name="title" class="modal-input" placeholder="Enter title..." />
+                <label for="editPlotDescription" class="modal-label">Description:</label>
+                <textarea id="editPlotDescription" name="description" rows="6" placeholder="Enter description..."></textarea>
+            </div>
+            <div id="editPlotError" class="edit-error" role="alert" style="display: none;"></div>
+            <div id="editPlotStatus" class="edit-status" aria-live="polite" style="display: none;">Saving changes...</div>
+            <div class="modal-actions">
+                <button type="button" id="cancelEditPlotItem" class="modal-btn modal-btn-secondary">Cancel</button>
+                <button type="submit" id="submitEditPlotItem" class="modal-btn modal-btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Story Consistency Checker & Rectifier Modal -->
+<div id="consistencyModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="consistencyModalTitle" aria-hidden="true">
+    <div class="modal-content modal-content-wide">
+        <div class="modal-header">
+            <h3 id="consistencyModalTitle">Check &amp; Rectify Story Inconsistencies</h3>
+            <button type="button" id="closeConsistencyModal" class="close" aria-label="Close">&times;</button>
+        </div>
+
+        <p class="consistency-intro">
+            Scan all sections of your campaign for contradictions, mismatched names, or outdated clues created by recent edits, then reconcile selected issues automatically.
+        </p>
+
+        <label for="consistencyFocusNote" class="modal-label">Recent edits or focus area (optional):</label>
+        <textarea id="consistencyFocusNote" rows="2" placeholder="e.g., I changed the villain to a vampire lord and flooded the crypt... (leave blank to scan everything)"></textarea>
+
+        <div class="consistency-scan-row">
+            <button type="button" id="scanConsistencyBtn" class="modal-btn modal-btn-primary">Scan for Inconsistencies</button>
+        </div>
+
+        <div id="consistencyError" class="edit-error" role="alert" style="display: none;"></div>
+        <div id="consistencyStatus" class="edit-status" aria-live="polite" style="display: none;">Scanning campaign for story inconsistencies...</div>
+        <div id="consistencySuccess" class="consistency-success" role="status" style="display: none;"></div>
+
+        <div id="consistencyResults" class="consistency-results" style="display: none;">
+            <div id="consistencySummary" class="consistency-summary"></div>
+            <div id="consistencyList" class="consistency-list"></div>
+
+            <div id="rectifyControls" style="display: none;">
+                <label for="rectifyGuidance" class="modal-label">Additional DM guidance for reconciliation (optional):</label>
+                <textarea id="rectifyGuidance" rows="2" placeholder="e.g., Keep the Setup section authoritative and update hooks/twists to match it..."></textarea>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" id="cancelConsistencyBtn" class="modal-btn modal-btn-secondary">Close</button>
+            <button type="button" id="rectifyConsistencyBtn" class="modal-btn modal-btn-primary" style="display: none;">Rectify Selected Issues</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Map / Image to Main Plot Step Modal -->
+<div id="plotMediaModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="plotMediaModalTitle" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="plotMediaModalTitle">Add Map or Image</h3>
+            <button type="button" id="closePlotMediaModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Media type">
+            <button type="button" class="mode-tab plot-media-kind-tab active" data-plot-media-kind="map" role="tab" aria-selected="true">Battle / Location Map</button>
+            <button type="button" class="mode-tab plot-media-kind-tab" data-plot-media-kind="image" role="tab" aria-selected="false">Scene Image</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Media source">
+            <button type="button" class="mode-tab plot-media-mode-tab active" data-plot-media-mode="ai" role="tab" aria-selected="true">Generate with AI</button>
+            <button type="button" class="mode-tab plot-media-mode-tab" data-plot-media-mode="url" role="tab" aria-selected="false">Add by URL</button>
+        </div>
+        <form id="plotMediaForm" novalidate>
+            <input type="hidden" id="plotMediaStepIndex" name="stepIndex" />
+            <input type="hidden" id="plotMediaKind" name="kind" value="map" />
+            <input type="hidden" id="plotMediaMode" name="mode" value="ai" />
+            <label for="plotMediaTitle" class="modal-label">Title (optional):</label>
+            <input type="text" id="plotMediaTitle" name="title" class="modal-input" placeholder="e.g., Sunken Crypt Battle Map" />
+            <div id="aiPlotMediaFields">
+                <label for="plotMediaPrompt" class="modal-label">Describe the map or scene to generate:</label>
+                <textarea id="plotMediaPrompt" name="prompt" rows="3" placeholder="e.g., Top-down dungeon crypt with flooded corridors, stone pillars, and central altar..."></textarea>
+            </div>
+            <div id="urlPlotMediaFields" style="display: none;">
+                <label for="plotMediaUrl" class="modal-label">Image / Map URL:</label>
+                <input type="text" id="plotMediaUrl" name="url" class="modal-input" placeholder="https://example.com/my-battle-map.png" />
+            </div>
+            <label for="plotMediaDescription" class="modal-label">Caption / DM Notes (optional):</label>
+            <textarea id="plotMediaDescription" name="description" rows="2" placeholder="Optional caption shown beneath the map or image..."></textarea>
+            <div id="plotMediaError" class="edit-error" role="alert" style="display: none;"></div>
+            <div id="plotMediaStatus" class="edit-status" aria-live="polite" style="display: none;">Generating image...</div>
+            <div class="modal-actions">
+                <button type="button" id="cancelPlotMedia" class="modal-btn modal-btn-secondary">Cancel</button>
+                <button type="submit" id="submitPlotMedia" class="modal-btn modal-btn-primary">Generate &amp; Add</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Individual Player Character Sheet Edit Modal -->
+<div id="characterEditModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="characterEditModalTitle" aria-hidden="true">
+    <div class="modal-content modal-content-wide">
+        <div class="modal-header">
+            <h3 id="characterEditModalTitle">Edit Character</h3>
+            <button type="button" id="closeCharacterEditModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Character edit mode">
+            <button type="button" class="mode-tab character-edit-mode-tab active" data-character-edit-mode="ai" role="tab" aria-selected="true">Edit with AI</button>
+            <button type="button" class="mode-tab character-edit-mode-tab" data-character-edit-mode="manual" role="tab" aria-selected="false">Edit Manually</button>
+        </div>
+        <form id="characterEditForm" novalidate>
+            <input type="hidden" id="characterEditIndex" name="characterIndex" />
+            <input type="hidden" id="characterEditMode" name="mode" value="ai" />
+            <div id="aiCharacterEditFields">
+                <label for="characterEditPrompt" class="modal-label">Describe how you want the AI to update this character:</label>
+                <textarea id="characterEditPrompt" name="prompt" rows="4" placeholder="e.g., Level up to level 4, add Misty Step, swap longsword for a battleaxe, or change background to Urchin..."></textarea>
+            </div>
+            <div id="manualCharacterEditFields" style="display: none;">
+                <div id="manualCharacterFieldsContainer" class="manual-fields-container"></div>
+                <label class="manual-checkbox-row">
+                    <input type="checkbox" id="manualCharacterRegenerateImage" />
+                    <span>Regenerate portrait with AI if prompt changed</span>
+                </label>
+            </div>
+            <div id="characterEditError" class="edit-error" role="alert" style="display: none;"></div>
+            <div id="characterEditStatus" class="edit-status" aria-live="polite" style="display: none;">Saving character...</div>
+            <div class="modal-actions">
+                <button type="button" id="cancelCharacterEdit" class="modal-btn modal-btn-secondary">Cancel</button>
+                <button type="submit" id="submitCharacterEdit" class="modal-btn modal-btn-primary">Save Character</button>
+            </div>
+        </form>
     </div>
 </div>

@@ -1,7 +1,7 @@
 # pylint: disable=R0903
 """This module holds the state of the curently generated DnD Campaign"""
 
-from typing import List
+from typing import List, Literal
 from pydantic import BaseModel, Field
 
 
@@ -20,11 +20,36 @@ class PlotHook(BaseModel):
     description: str = Field(description="HTML formatted description of the plot hook.")
 
 
+class PlotSubsection(BaseModel):
+    """This class holds the state of a subsection within a Main Plot Step"""
+
+    title: str
+    description: str
+
+
+class PlotStepMedia(BaseModel):
+    """Represents a scene image or battle/location map attached to a Main Plot Step."""
+
+    kind: Literal["image", "map"] = "image"
+    title: str = ""
+    url: str = ""
+    description: str = ""
+    prompt: str = ""
+
+
 class PlotStep(BaseModel):
     """This class holds the state of a Plot Step"""
 
     title: str
     description: str
+    subsections: List[PlotSubsection] = Field(
+        default_factory=list,
+        description="Optional subsections detailing scenes, encounters, clues, or sub-steps within this plot step.",
+    )
+    media: List[PlotStepMedia] = Field(
+        default_factory=list,
+        description="Optional scene images and battle/location maps attached to this plot step.",
+    )
 
 
 class StatBlock(BaseModel):
@@ -188,10 +213,41 @@ class CampaignSchema(BaseModel):
     rewardsList: List[Reward]
     generatedMagicItems: List[MagicItem]
     generatedPlotTwists: List[PlotTwist]
+    playerCharacters: List[PlayerCharacter] = Field(
+        description=(
+            "Complete, distinct pre-generated D&D 5e player character sheets—one for each "
+            "player in the party (the array length MUST equal partySize)."
+        )
+    )
+
+
+class PlayerCharacterBatch(BaseModel):
+    """Wrapper schema for generating additional pre-generated Player Characters."""
+
     playerCharacters: List[PlayerCharacter]
 
 
 
+
+
+class StoryInconsistency(BaseModel):
+    """Represents a single story or lore inconsistency detected across campaign sections."""
+
+    id: str
+    severity: Literal["high", "medium", "low"]
+    title: str
+    description: str
+    affectedSections: List[str] = Field(
+        description="Canonical editable section IDs that need updating to resolve this inconsistency."
+    )
+    suggestedFix: str
+
+
+class ConsistencyReport(BaseModel):
+    """Structured report of cross-section story inconsistencies in a campaign."""
+
+    summary: str
+    inconsistencies: List[StoryInconsistency] = Field(default_factory=list)
 
 
 class Campaign:

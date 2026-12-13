@@ -1,15 +1,633 @@
-"""This module mocks a text_image_interface"""
+"""This module mocks a text generation interface for offline/debug development."""
 
-from text_generation_interface import TextGenerationInterface
+import html
+import json
+import re
 from pathlib import Path
+from text_generation_interface import TextGenerationInterface
+
+
+EDIT_HEADER_RE = re.compile(
+    r"Update ONLY the following fields in this D&D campaign JSON:\s*([^\n.]+)\."
+)
+EDIT_REQUEST_RE = re.compile(r"Apply this user edit request:\s*(.+)")
+SUBSECTION_HEADER_RE = re.compile(
+    r"Add a new subsection to Main Plot Step\s+(\d+)\s+\(\"([^\"]*)\"\)"
+)
+SUBSECTION_REQUEST_RE = re.compile(r"User subsection request:\s*(.+)")
+PLOT_ENTRY_EDIT_RE = re.compile(
+    r"Edit (?:Main Plot Step|Subsection)\s+\d+"
+)
+CURRENT_TITLE_RE = re.compile(r"^Current title:\s*(.*)$", re.MULTILINE)
+CURRENT_DESC_RE = re.compile(r"^Current description:\s*(.*)$", re.MULTILINE)
+PLOT_ENTRY_REQUEST_RE = re.compile(r"^User edit request:\s*(.+)$", re.MULTILINE)
+CONSISTENCY_CHECK_MARKER = "Analyze this D&D campaign JSON for story inconsistencies"
+CONSISTENCY_FOCUS_RE = re.compile(
+    r"^DM focus note \(recent edits or areas to pay special attention to\):\s*(.+)$",
+    re.MULTILINE,
+)
+RECTIFY_HEADER_RE = re.compile(
+    r"Rectify the following story inconsistencies in this D&D campaign JSON by updating ONLY these fields:\s*([^\n.]+)\."
+)
+RECTIFY_GUIDANCE_RE = re.compile(r"^Additional DM guidance:\s*(.+)$", re.MULTILINE)
+PARTY_REFILL_RE = re.compile(
+    r"Generate exactly\s+(\d+)\s+additional distinct D&D 5e player character sheet\(s\)\s+at level\s+(\d+)"
+)
+PLAYER_CHARACTER_EDIT_RE = re.compile(
+    r"Edit Player Character\s+\d+\s+\(\"([^\"]*)\"\)"
+)
+PLAYER_CHARACTER_REQUEST_RE = re.compile(r"^User character edit request:\s*(.+)$", re.MULTILINE)
+PLAY_DM_MARKER = "You are the Dungeon Master running an interactive D&D 5e campaign session."
+PLAY_DM_PLAYER_RE = re.compile(r"The human player controls ONLY ([^.]+)\.")
+PLAY_DM_COMPANIONS_RE = re.compile(r"remaining party companions \(([^)]+)\)\.")
+PLAY_DM_ACTION_RE = re.compile(r"^LATEST ACTION BY [^:]+:\s*(.+)$", re.MULTILINE)
+PLAY_DM_CAMPAIGN_RE = re.compile(r"^CAMPAIGN:\s*(.+)$", re.MULTILINE)
+STORYLINE_BRAINSTORM_MARKER = (
+    "You are a collaborative D&D 5e Story Architect helping a Dungeon Master "
+    "craft the initial storyline for a new campaign."
+)
+STORYLINE_DM_MSG_RE = re.compile(r"^LATEST DM MESSAGE:\s*(.+)$", re.MULTILINE)
+STORYLINE_SETTING_RE = re.compile(r"^- Setting:\s*(.+)$", re.MULTILINE)
+IMAGE_CHANGE_KEYWORDS = ("image", "picture", "art", "visual", "portrait", "illustration", "redraw")
+
+MOCK_PARTY_ARCHETYPES = [
+    ("Lyra Dawnweaver", "Cleric", "Hill Dwarf", "Acolyte", "Lawful Good", 16, 18, 12, 10, 14, 10, 16, 12),
+    ("Elandor Sunwhisper", "Wizard", "High Elf", "Sage", "Chaotic Good", 12, 14, 8, 14, 14, 16, 12, 10),
+    ("Talia Quickstep", "Rogue", "Lightfoot Halfling", "Urchin", "Chaotic Neutral", 14, 16, 8, 16, 12, 12, 12, 14),
+    ("Kaelen Thornbow", "Ranger", "Wood Elf", "Outlander", "Neutral Good", 14, 20, 12, 16, 14, 10, 14, 10),
+    ("Bramwell Goldshield", "Paladin", "Dragonborn", "Noble", "Lawful Good", 17, 22, 16, 10, 14, 10, 12, 15),
+    ("Vexia Duskborn", "Warlock", "Tiefling", "Charlatan", "Chaotic Neutral", 13, 16, 8, 14, 13, 12, 10, 16),
+    ("Pippin Songspire", "Bard", "Forest Gnome", "Entertainer", "Chaotic Good", 13, 16, 8, 14, 12, 12, 10, 16),
+    ("Rowan Mossheart", "Druid", "Firbolg", "Hermit", "Neutral", 14, 18, 12, 12, 14, 10, 16, 10),
+    ("Torvald Stonefist", "Barbarian", "Half-Orc", "Outlander", "Chaotic Good", 15, 26, 16, 14, 16, 8, 10, 10),
+    ("Sera Ironveil", "Fighter", "Human", "Soldier", "Lawful Neutral", 17, 22, 16, 12, 15, 10, 12, 11),
+]
+
 
 class MockTextClient(TextGenerationInterface):
-    """This class mocks a text generation interface"""
-    
-    def generate_text(self, prompt, schema):
-        """This method returns static JSON data for testing"""
-        
+    """This class mocks a text generation interface."""
+
+    def generate_text(self, prompt, schema=None):
+        """Return static campaign JSON for generation, or simulate section/consistency edits offline."""
+        if isinstance(prompt, str) and STORYLINE_BRAINSTORM_MARKER in prompt:
+            return json.dumps(self._simulate_storyline_brainstorm(prompt))
+
+        if isinstance(prompt, str) and PLAY_DM_MARKER in prompt:
+            return json.dumps(self._simulate_play_dm_turn(prompt))
+
+        if isinstance(prompt, str) and PARTY_REFILL_RE.search(prompt):
+            return json.dumps(self._simulate_party_refill(prompt))
+
+        if isinstance(prompt, str) and PLAYER_CHARACTER_EDIT_RE.search(prompt):
+            pc_json = self._simulate_player_character_edit(prompt)
+            if pc_json is not None:
+                return json.dumps(pc_json)
+
+        if isinstance(prompt, str) and CONSISTENCY_CHECK_MARKER in prompt:
+            return json.dumps(self._simulate_consistency_check(prompt))
+
+        if isinstance(prompt, str) and RECTIFY_HEADER_RE.search(prompt):
+            rectified_json = self._simulate_rectify(prompt)
+            if rectified_json is not None:
+                return json.dumps(rectified_json)
+
+        if isinstance(prompt, str) and SUBSECTION_HEADER_RE.search(prompt):
+            subsection_json = self._simulate_subsection(prompt)
+            if subsection_json is not None:
+                return json.dumps(subsection_json)
+
+        if isinstance(prompt, str) and PLOT_ENTRY_EDIT_RE.search(prompt):
+            entry_json = self._simulate_plot_entry_edit(prompt)
+            if entry_json is not None:
+                return json.dumps(entry_json)
+
+        if isinstance(prompt, str) and EDIT_HEADER_RE.search(prompt):
+            edited_json = self._simulate_edit(prompt)
+            if edited_json is not None:
+                return json.dumps(edited_json)
+
         base_path = Path(__file__).parent
         campaign_static_file = (base_path / "../test/resources/campaign.json").resolve()
         with open(file=campaign_static_file, mode="r", encoding="utf-8") as f:
-             return f.read()
+            return f.read()
+
+    def _simulate_party_refill(self, prompt: str) -> dict:
+        """Generate mock complementary player character sheets to match the requested partySize."""
+        match = PARTY_REFILL_RE.search(prompt)
+        count = int(match.group(1)) if match else 1
+        level = int(match.group(2)) if match else 1
+        pb = 2 + (max(level - 1, 0) // 4)
+        lowered_prompt = prompt.lower()
+
+        selected = [
+            arch for arch in MOCK_PARTY_ARCHETYPES if arch[1].lower() not in lowered_prompt
+        ]
+        if len(selected) < count:
+            selected.extend(
+                arch for arch in MOCK_PARTY_ARCHETYPES if arch not in selected
+            )
+
+        characters = []
+        for idx in range(count):
+            (
+                name,
+                char_class,
+                race,
+                background,
+                alignment,
+                ac,
+                base_hp,
+                str_s,
+                dex_s,
+                con_s,
+                int_s,
+                wis_s,
+                cha_s,
+            ) = selected[idx % len(selected)]
+            hp = base_hp + max(level - 1, 0) * 6
+            is_caster = char_class in ("Cleric", "Wizard", "Warlock", "Bard", "Druid")
+            characters.append(
+                {
+                    "name": name,
+                    "characterClass": char_class,
+                    "level": level,
+                    "image": {
+                        "url": "",
+                        "description": f"Portrait of {name}, a {race} {char_class}.",
+                        "prompt": f"Fantasy character portrait of {name}, {race} {char_class}, detailed art",
+                    },
+                    "stats": {
+                        "AC": ac,
+                        "Initiative": (dex_s - 10) // 2,
+                        "HP": hp,
+                        "Speed": 30,
+                        "Swim": 0,
+                        "Str": str_s,
+                        "Dex": dex_s,
+                        "Con": con_s,
+                        "Int": int_s,
+                        "Wis": wis_s,
+                        "Cha": cha_s,
+                        "CR": 0,
+                        "XP": max(level - 1, 0) * 300,
+                        "PB": pb,
+                    },
+                    "description": f"A resourceful {race} {char_class} ready to brave the campaign's dangers.",
+                    "background": background,
+                    "race": race,
+                    "alignment": alignment,
+                    "personalityTraits": "Always keeps an eye on allies and looks for clever solutions.",
+                    "ideals": "Teamwork. We survive only by watching each other's backs.",
+                    "bonds": "Sworn to see this quest through for the sake of the realm.",
+                    "flaws": "Sometimes underestimates quiet threats.",
+                    "skills": [
+                        {
+                            "name": "Perception",
+                            "proficiency": True,
+                            "description": "Notice hidden threats and subtle clues.",
+                            "attribute": "Wis",
+                        }
+                    ],
+                    "attacks": [
+                        {
+                            "name": "Signature Weapon",
+                            "level": 0,
+                            "description": "Reliable primary combat strike.",
+                            "bonus": pb + 2,
+                            "damage": 7,
+                        }
+                    ],
+                    "spells": (
+                        [
+                            {
+                                "name": "Guiding Bolt" if char_class == "Cleric" else "Arcane Bolt",
+                                "level": 1,
+                                "description": "A flash of radiant or arcane energy strikes a target.",
+                                "bonus": pb + 3,
+                                "damage": 10,
+                            }
+                        ]
+                        if is_caster
+                        else []
+                    ),
+                    "equipment": [
+                        {"name": "Adventurer's Pack", "bonus": 0, "damage": 0},
+                        {"name": "Class Gear", "bonus": 0, "damage": 0},
+                    ],
+                    "features": [
+                        {
+                            "name": f"{char_class} Training",
+                            "description": f"Core level-{level} {char_class} combat and exploration abilities.",
+                        }
+                    ],
+                    "proficienciesArmor": ["Light Armor"] if not is_caster else [],
+                    "proficienciesWeapons": ["Simple Weapons"],
+                    "proficienciesTools": [],
+                    "proficienciesLanguages": ["Common"],
+                    "money": {"goldPieces": 15, "silverPieces": 5, "copperPieces": 0},
+                }
+            )
+        return {"playerCharacters": characters}
+
+    def _simulate_player_character_edit(self, prompt: str) -> dict | None:
+        """Parse an individual PlayerCharacter AI edit prompt and return a visible mock update."""
+        request_match = PLAYER_CHARACTER_REQUEST_RE.search(prompt)
+        json_start = prompt.rfind("\n{")
+        if not request_match or json_start == -1:
+            return None
+
+        try:
+            pc_data = json.loads(prompt[json_start + 1 :])
+        except json.JSONDecodeError:
+            return None
+
+        if not isinstance(pc_data, dict):
+            return None
+
+        user_request = request_match.group(1).strip()
+        safe_request = html.escape(user_request)
+        pc_data["description"] = (
+            f"{pc_data.get('description', '')} [Mock Character Edit: {safe_request}]".strip()
+        )
+        wants_new_image = any(kw in user_request.lower() for kw in IMAGE_CHANGE_KEYWORDS)
+        if wants_new_image and isinstance(pc_data.get("image"), dict):
+            pc_data["image"]["prompt"] = (
+                f"{pc_data['image'].get('prompt', '')} — updated: {user_request}".strip()
+            )
+        return pc_data
+
+    def _simulate_consistency_check(self, prompt: str) -> dict:
+        """Simulate cross-section story consistency analysis offline."""
+        focus_match = CONSISTENCY_FOCUS_RE.search(prompt)
+        focus_note = focus_match.group(1).strip() if focus_match else ""
+        json_start = prompt.rfind("\n{")
+        campaign_raw = prompt[json_start + 1 :] if json_start != -1 else ""
+
+        if "[Rectified:" in campaign_raw and not focus_note:
+            return {
+                "summary": "All campaign sections are now consistent with no remaining contradictions.",
+                "inconsistencies": [],
+            }
+
+        context_note = (
+            f"Align details with your note: {focus_note}"
+            if focus_note
+            else "Recent section edits may be out of sync with related story hooks and twists."
+        )
+        return {
+            "summary": "Detected 2 potential story inconsistencies across campaign sections (Mock AI).",
+            "inconsistencies": [
+                {
+                    "id": "inc_1",
+                    "severity": "high",
+                    "title": "Plot Hooks Out of Sync with Story Updates",
+                    "description": f"{context_note} Plot Hooks still reference earlier setup details.",
+                    "affectedSections": ["hooks"],
+                    "suggestedFix": "Update Plot Hooks so clues and NPC motives match the latest campaign edits.",
+                },
+                {
+                    "id": "inc_2",
+                    "severity": "medium",
+                    "title": "Plot Twists Need Reconciliation",
+                    "description": "The Plot Twists reveal should reflect the latest changes in Setup and Main Plot Steps.",
+                    "affectedSections": ["twists"],
+                    "suggestedFix": "Revise the Plot Twists section so the final reveal remains coherent.",
+                },
+            ],
+        }
+
+    def _simulate_rectify(self, prompt: str) -> dict | None:
+        """Simulate rectifying story inconsistencies across the targeted fields offline."""
+        header_match = RECTIFY_HEADER_RE.search(prompt)
+        json_start = prompt.rfind("\n{")
+        if not header_match or json_start == -1:
+            return None
+
+        try:
+            campaign_data = json.loads(prompt[json_start + 1 :])
+        except json.JSONDecodeError:
+            return None
+
+        target_fields = [f.strip() for f in header_match.group(1).split(",") if f.strip()]
+        guidance_match = RECTIFY_GUIDANCE_RE.search(prompt)
+        note = html.escape(guidance_match.group(1).strip()) if guidance_match else "Aligned with edited story"
+        tag = f"[Rectified: {note}]"
+
+        result = {}
+        for field in target_fields:
+            if field not in campaign_data:
+                continue
+            value = campaign_data[field]
+            if field == "setup" and isinstance(value, str):
+                result[field] = f"{value} <em>{tag}</em>".strip()
+            elif field in ("setting", "history", "atmosphere") and isinstance(value, str):
+                result[field] = value
+            elif field in ("plotHooks", "generatedPlotTwists") and isinstance(value, list):
+                updated_list = json.loads(json.dumps(value))
+                if updated_list:
+                    desc = updated_list[0].get("description", "")
+                    updated_list[0]["description"] = f"{desc} <p><em>{tag}</em></p>".strip()
+                result[field] = updated_list
+            elif field == "mainPlotSteps" and isinstance(value, list):
+                updated_list = json.loads(json.dumps(value))
+                if updated_list:
+                    desc = updated_list[0].get("description", "")
+                    updated_list[0]["description"] = f"{desc} {tag}".strip()
+                result[field] = updated_list
+            elif field in ("mainCharacters", "monsters", "playerCharacters") and isinstance(
+                value, list
+            ):
+                updated_list = json.loads(json.dumps(value))
+                if updated_list:
+                    desc = updated_list[0].get("description", "")
+                    updated_list[0]["description"] = f"{desc} {tag}".strip()
+                result[field] = updated_list
+            elif field in ("rewardsList", "generatedMagicItems") and isinstance(value, list):
+                updated_list = json.loads(json.dumps(value))
+                if updated_list:
+                    desc = updated_list[0].get("description", "")
+                    updated_list[0]["description"] = f"{desc} <p><em>{tag}</em></p>".strip()
+                result[field] = updated_list
+            elif field in ("startingPointImage", "mapImagePrompt") and isinstance(value, dict):
+                updated_img = json.loads(json.dumps(value))
+                desc = updated_img.get("description", "")
+                updated_img["description"] = f"{desc} {tag}".strip()
+                result[field] = updated_img
+            else:
+                result[field] = value
+
+        return result
+
+    def _simulate_subsection(self, prompt: str) -> dict | None:
+        """Parse an AI subsection prompt and return a visible mock PlotSubsection."""
+        header_match = SUBSECTION_HEADER_RE.search(prompt)
+        request_match = SUBSECTION_REQUEST_RE.search(prompt)
+        if not header_match or not request_match:
+            return None
+
+        step_title = header_match.group(2).strip() or f"Step {header_match.group(1)}"
+        user_request = request_match.group(1).strip()
+        safe_request = html.escape(user_request)
+        return {
+            "title": f"{step_title} — Subsection (Mock AI)",
+            "description": safe_request,
+        }
+
+    def _simulate_plot_entry_edit(self, prompt: str) -> dict | None:
+        """Parse an AI plot step/subsection edit prompt and return a visible mock update."""
+        title_match = CURRENT_TITLE_RE.search(prompt)
+        desc_match = CURRENT_DESC_RE.search(prompt)
+        request_match = PLOT_ENTRY_REQUEST_RE.search(prompt)
+        if not request_match:
+            return None
+
+        current_title = title_match.group(1).strip() if title_match else "Updated Plot Entry"
+        current_desc = desc_match.group(1).strip() if desc_match else ""
+        safe_request = html.escape(request_match.group(1).strip())
+        updated_title = (
+            current_title
+            if "(Mock AI Edit)" in current_title
+            else f"{current_title} (Mock AI Edit)"
+        )
+        updated_desc = (
+            f"{current_desc} [Mock AI Edit: {safe_request}]".strip()
+            if current_desc
+            else safe_request
+        )
+        return {
+            "title": updated_title,
+            "description": updated_desc,
+        }
+
+    def _simulate_edit(self, prompt):
+        """Parse an edit prompt from CampaignGenerator and apply visible mock changes."""
+        fields_match = EDIT_HEADER_RE.search(prompt)
+        request_match = EDIT_REQUEST_RE.search(prompt)
+        json_start = prompt.find("{")
+
+        if not fields_match or not request_match or json_start == -1:
+            return None
+
+        try:
+            campaign_data = json.loads(prompt[json_start:])
+        except json.JSONDecodeError:
+            return None
+
+        target_fields = [f.strip() for f in fields_match.group(1).split(",") if f.strip()]
+        user_request = request_match.group(1).strip()
+        safe_request = html.escape(user_request)
+        wants_new_image = any(kw in user_request.lower() for kw in IMAGE_CHANGE_KEYWORDS)
+
+        if "setup" in target_fields:
+            existing_setup = campaign_data.get("setup", "")
+            campaign_data["setup"] = (
+                f"{existing_setup} <em>[Mock Edit: {safe_request}]</em>".strip()
+            )
+        if "startingPointImage" in target_fields and isinstance(
+            campaign_data.get("startingPointImage"), dict
+        ):
+            img = campaign_data["startingPointImage"]
+            img["description"] = f"{img.get('description', '')} [Mock Edit: {safe_request}]".strip()
+            if wants_new_image:
+                img["prompt"] = f"{img.get('prompt', '')} — updated: {user_request}".strip()
+        if "plotHooks" in target_fields and isinstance(campaign_data.get("plotHooks"), list):
+            campaign_data["plotHooks"].insert(
+                0,
+                {
+                    "title": "Updated Plot Hook (Mock Edit)",
+                    "description": f"<p>{safe_request}</p>",
+                },
+            )
+        if "mainPlotSteps" in target_fields and isinstance(
+            campaign_data.get("mainPlotSteps"), list
+        ):
+            lowered_request = user_request.lower()
+            if (
+                campaign_data["mainPlotSteps"]
+                and ("subsection" in lowered_request or "sub-section" in lowered_request)
+            ):
+                first_step = campaign_data["mainPlotSteps"][0]
+                if not isinstance(first_step.get("subsections"), list):
+                    first_step["subsections"] = []
+                first_step["subsections"].append(
+                    {
+                        "title": "New Plot Subsection (Mock Edit)",
+                        "description": safe_request,
+                    }
+                )
+            else:
+                campaign_data["mainPlotSteps"].insert(
+                    0,
+                    {
+                        "title": "Updated Plot Step (Mock Edit)",
+                        "description": safe_request,
+                    },
+                )
+        if "generatedPlotTwists" in target_fields and isinstance(
+            campaign_data.get("generatedPlotTwists"), list
+        ):
+            campaign_data["generatedPlotTwists"].insert(
+                0,
+                {
+                    "title": "Updated Plot Twist (Mock Edit)",
+                    "description": f"<p>{safe_request}</p>",
+                },
+            )
+        if "mapImagePrompt" in target_fields and isinstance(
+            campaign_data.get("mapImagePrompt"), dict
+        ):
+            img = campaign_data["mapImagePrompt"]
+            img["description"] = f"{img.get('description', '')} [Mock Edit: {safe_request}]".strip()
+            if wants_new_image:
+                img["prompt"] = f"{img.get('prompt', '')} — updated: {user_request}".strip()
+        if "mainCharacters" in target_fields and campaign_data.get("mainCharacters"):
+            npc = campaign_data["mainCharacters"][0]
+            npc["goal"] = f"{npc.get('goal', '')} [Mock Edit: {safe_request}]".strip()
+            if wants_new_image and isinstance(npc.get("image"), dict):
+                npc["image"]["prompt"] = (
+                    f"{npc['image'].get('prompt', '')} — updated: {user_request}".strip()
+                )
+        if "monsters" in target_fields and campaign_data.get("monsters"):
+            monster = campaign_data["monsters"][0]
+            monster["description"] = (
+                f"{monster.get('description', '')} [Mock Edit: {safe_request}]".strip()
+            )
+            if wants_new_image and isinstance(monster.get("image"), dict):
+                monster["image"]["prompt"] = (
+                    f"{monster['image'].get('prompt', '')} — updated: {user_request}".strip()
+                )
+        if "rewardsList" in target_fields and campaign_data.get("rewardsList"):
+            reward = campaign_data["rewardsList"][0]
+            reward["description"] = (
+                f"{reward.get('description', '')} <p><em>[Mock Edit: {safe_request}]</em></p>"
+            ).strip()
+            if wants_new_image and isinstance(reward.get("image"), dict):
+                reward["image"]["prompt"] = (
+                    f"{reward['image'].get('prompt', '')} — updated: {user_request}".strip()
+                )
+        if "generatedMagicItems" in target_fields and campaign_data.get("generatedMagicItems"):
+            item = campaign_data["generatedMagicItems"][0]
+            item["description"] = (
+                f"{item.get('description', '')} <p><em>[Mock Edit: {safe_request}]</em></p>"
+            ).strip()
+            if wants_new_image and isinstance(item.get("image"), dict):
+                item["image"]["prompt"] = (
+                    f"{item['image'].get('prompt', '')} — updated: {user_request}".strip()
+                )
+        if "playerCharacters" in target_fields and campaign_data.get("playerCharacters"):
+            pc = campaign_data["playerCharacters"][0]
+            pc["description"] = (
+                f"{pc.get('description', '')} [Mock Edit: {safe_request}]".strip()
+            )
+            if wants_new_image and isinstance(pc.get("image"), dict):
+                pc["image"]["prompt"] = (
+                    f"{pc['image'].get('prompt', '')} — updated: {user_request}".strip()
+                )
+
+        return campaign_data
+
+    def _simulate_play_dm_turn(self, prompt: str) -> dict:
+        """Simulate a structured Dungeon Master response for offline play/testing."""
+        player_match = PLAY_DM_PLAYER_RE.search(prompt)
+        player_name = player_match.group(1).strip() if player_match else "Adventurer"
+
+        campaign_match = PLAY_DM_CAMPAIGN_RE.search(prompt)
+        campaign_title = campaign_match.group(1).strip() if campaign_match else "the campaign"
+
+        comp_match = PLAY_DM_COMPANIONS_RE.search(prompt)
+        raw_comps = comp_match.group(1).strip() if comp_match else ""
+        companions = [
+            c.strip()
+            for c in raw_comps.split(",")
+            if c.strip() and "none (" not in c.lower()
+        ]
+        companion_actions = []
+        if companions:
+            companion_actions.append(
+                {
+                    "name": companions[0],
+                    "text": f"glances over at {player_name} and readies their gear. \"Lead the way — I've got your back.\"",
+                }
+            )
+
+        action_match = PLAY_DM_ACTION_RE.search(prompt)
+        if not action_match:
+            return {
+                "narration": (
+                    f"A chill breeze sweeps across the threshold as {campaign_title} begins. "
+                    f"You stand alongside your party, taking in the shadowed surroundings and the urgent whispers "
+                    f"of trouble ahead. The path into the first step of the adventure lies open before you, {player_name}."
+                ),
+                "companionActions": companion_actions,
+                "suggestedActions": [
+                    "Survey the area closely for tracks or hidden clues",
+                    "Speak with the nearest local to gather rumors",
+                    "Press forward cautiously with weapon drawn",
+                ],
+                "requestedCheck": None,
+                "hpChanges": [],
+                "advanceToStepIndex": None,
+                "triggerEncounterMonsters": [],
+            }
+
+        latest_action = action_match.group(1).strip()
+        lower_action = latest_action.lower()
+        requested_check = None
+        if any(word in lower_action for word in ("search", "inspect", "look", "survey", "investigate", "track")):
+            requested_check = {
+                "label": "Perception Check",
+                "ability": "Wis",
+                "dc": 12,
+                "dice": "1d20",
+                "reason": "Spot subtle clues hidden in the shadows.",
+            }
+
+        return {
+            "narration": (
+                f"You act decisively: {latest_action}. The scene shifts around you as dust settles "
+                f"and faint signs of the coming danger reveal themselves. Your companions brace themselves "
+                f"and wait to see how you press the advantage."
+            ),
+            "companionActions": companion_actions,
+            "suggestedActions": [
+                "Follow the newly discovered lead deeper into the area",
+                "Coordinate a tactical plan with your companions",
+                "Prepare for a potential ambush",
+            ],
+            "requestedCheck": requested_check,
+            "hpChanges": [],
+            "advanceToStepIndex": None,
+            "triggerEncounterMonsters": [],
+        }
+
+    def _simulate_storyline_brainstorm(self, prompt: str) -> dict:
+        """Simulate an interactive AI Story Architect turn offline."""
+        msg_match = STORYLINE_DM_MSG_RE.search(prompt)
+        user_msg = msg_match.group(1).strip() if msg_match else "a dark mystery"
+        setting_match = STORYLINE_SETTING_RE.search(prompt)
+        setting = setting_match.group(1).strip() if setting_match else "Forgotten Realms"
+
+        suggested_setting = None
+        if any(word in user_msg.lower() for word in ("setting", "world", "city", "island", "airship", "underdark")):
+            suggested_setting = f"{setting} — Frontier of {user_msg[:40].strip()}"
+
+        draft = (
+            f"Set across {setting}, the party is drawn together by an urgent crisis centered around "
+            f"{user_msg}. What begins as a localized disturbance quickly unravels into a deeper conspiracy "
+            f"tied to an ancient rival faction and a looming deadline. To save the region, the heroes must "
+            f"uncover hidden clues, forge uneasy alliances, and confront the mastermind before the final ritual succeeds."
+        )
+        return {
+            "reply": (
+                f"Love that direction! Weaving '{user_msg}' into {setting} gives the party immediate stakes "
+                f"and room for memorable twists. I've updated the draft storyline below — would you like to "
+                f"lean into a shadowy political villain, a ticking magical catastrophe, or a personal tie to the party?"
+            ),
+            "draftStoryLine": draft,
+            "suggestedFollowUps": [
+                "Make the villain a trusted local ally in disguise",
+                "Add a ticking clock before a planar eclipse",
+                "Keep the tone darker with gothic horror elements",
+            ],
+            "suggestedSetting": suggested_setting,
+        }

@@ -1,5 +1,8 @@
-<div id="twists" class="section" clickable="true">
-    <h2>5. Plot Twists</h2>
+<div id="twists" class="section">
+    <div class="section-header">
+        <h2>5. Plot Twists</h2>
+        <button type="button" class="edit-section-btn" data-section-id="twists" data-section-label="5. Plot Twists">Edit</button>
+    </div>
     {% for plotTwist in generatedPlotTwists %}
     <div class="twist-box">
         <strong>{{ plotTwist.title }}</strong>

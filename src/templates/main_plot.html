@@ -1,10 +1,59 @@
-<div id="mainplot" class="section" clickable="true">
-    <h2>4. Main Plot Steps</h2>
-    <ol>
+<div id="mainplot" class="section">
+    <div class="section-header">
+        <h2>4. Main Plot Steps</h2>
+        <button type="button" class="edit-section-btn" data-section-id="mainplot" data-section-label="4. Main Plot Steps">Edit</button>
+    </div>
+    <ol class="plot-steps-list">
         {% for plotStep in mainPlotSteps %}
-        <li>
-            <h3>{{ plotStep.title }}</h3>
-            <p>{{ plotStep.description }}</p>
+        {% set step_idx = loop.index0 %}
+        <li class="plot-step" data-step-index="{{ step_idx }}">
+            <div class="plot-step-header">
+                <h3>{{ plotStep.title }}</h3>
+                <div class="plot-step-actions">
+                    <button type="button" class="edit-plot-item-btn" data-step-index="{{ step_idx }}" data-step-title="{{ plotStep.title }}">Edit Step</button>
+                    <button type="button" class="add-subsection-btn" data-step-index="{{ step_idx }}" data-step-title="{{ plotStep.title }}">+ Add Subsection</button>
+                    <button type="button" class="add-plot-media-btn" data-step-index="{{ step_idx }}" data-step-title="{{ plotStep.title }}">+ Add Map / Image</button>
+                </div>
+            </div>
+            <div class="plot-step-description">{{ plotStep.description }}</div>
+            {% if plotStep.media %}
+            <div class="plot-media-gallery">
+                {% for item in plotStep.media %}
+                <figure class="plot-media-card plot-media-{{ item.kind or 'image' }}" data-step-index="{{ step_idx }}" data-media-index="{{ loop.index0 }}">
+                    <div class="plot-media-header">
+                        <div class="plot-media-title-group">
+                            <span class="plot-media-badge plot-media-badge-{{ item.kind or 'image' }}">{{ 'Map' if item.kind == 'map' else 'Image' }}</span>
+                            {% if item.title %}
+                            <span class="plot-media-title">{{ item.title }}</span>
+                            {% endif %}
+                        </div>
+                        <button type="button" class="remove-plot-media-btn" data-step-index="{{ step_idx }}" data-media-index="{{ loop.index0 }}" data-media-title="{{ item.title or 'this item' }}">Remove</button>
+                    </div>
+                    {% if item.url %}
+                    <div class="plot-media-frame">
+                        <img src="{{ item.url }}" alt="{{ item.description or item.title or plotStep.title }}" />
+                    </div>
+                    {% endif %}
+                    {% if item.description %}
+                    <figcaption class="plot-media-caption">{{ item.description }}</figcaption>
+                    {% endif %}
+                </figure>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if plotStep.subsections %}
+            <ol class="plot-subsections">
+                {% for subsection in plotStep.subsections %}
+                <li class="plot-subsection" data-step-index="{{ step_idx }}" data-subsection-index="{{ loop.index0 }}">
+                    <div class="plot-subsection-header">
+                        <h4>{{ subsection.title }}</h4>
+                        <button type="button" class="edit-plot-item-btn edit-subsection-btn" data-step-index="{{ step_idx }}" data-subsection-index="{{ loop.index0 }}" data-subsection-title="{{ subsection.title }}">Edit</button>
+                    </div>
+                    <div class="plot-subsection-description">{{ subsection.description }}</div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% endif %}
         </li>
         {% endfor %}
     </ol>

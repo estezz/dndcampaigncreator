@@ -1,26 +1,32 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>D&D Campaign Generator</title>
+    <title>D&amp;D Campaign Generator</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap" rel="stylesheet">
-       
-    </style>
 </head>
 
 <body>
     <main>
-        <h1>D&D Campaign Details</h1>
+        <h1>D&amp;D Campaign Details</h1>
+
+        <section id="saved-campaigns-section" class="saved-campaigns" aria-labelledby="saved-campaigns-heading">
+            <div class="saved-campaigns-header">
+                <h2 id="saved-campaigns-heading">Previously Worked On Campaigns</h2>
+                <button type="button" id="refresh-campaigns-btn" class="saved-campaigns-refresh">Refresh</button>
+            </div>
+            <div id="saved-campaigns-list" class="saved-campaigns-list">
+                <p class="saved-campaigns-empty">Loading saved campaigns...</p>
+            </div>
+        </section>
+
         <form id="adventure-form">
             <div class="full-width">
                 <label for="campaignSetting">Campaign Setting:</label>
-                <textarea id="campaignSetting" name="campaignSetting" rows="4" required>
-                    Forgotten Realms 
-                </textarea>
+                <textarea id="campaignSetting" name="campaignSetting" rows="4" required>Forgotten Realms</textarea>
             </div>
             <div class="horizontal-group full-width">
                 <div>
@@ -42,15 +48,14 @@
                 </div>
             </div>
             <div class="full-width">
-                <label for="storyLine">Story Line:</label>
-                <textarea id="storyLine" name="storyLine" rows="6" required>
-The players are members of a small, isolated village nestled on the edge of a vast, ancient forest. The village has always lived in relative peace, protected by the forest's natural barriers and the goodwill of the local spirits. However, this peace is shattered when a mysterious blight begins to spread from the heart of the woods, causing crops to wither, animals to fall sick, and a creeping dread to settle over the community.
-
-
-                </textarea>
+                <div class="storyline-label-row">
+                    <label for="storyLine">Story Line:</label>
+                    <button type="button" id="open-storyline-ai-btn" class="storyline-ai-btn">&#10024; Brainstorm with AI</button>
+                </div>
+                <textarea id="storyLine" name="storyLine" rows="6" required>The players are members of a small, isolated village nestled on the edge of a vast, ancient forest. The village has always lived in relative peace, protected by the forest's natural barriers and the goodwill of the local spirits. However, this peace is shattered when a mysterious blight begins to spread from the heart of the woods, causing crops to wither, animals to fall sick, and a creeping dread to settle over the community.</textarea>
             </div>
             <div class="full-width">
-                <button class="dragon-btn" id="generate-button">
+                <button class="dragon-btn" id="generate-button" type="submit">
                     <span class="dragon-scales"></span>
                     <span class="btn-text">Awaken the Dragon</span>
                 </button>
@@ -71,28 +76,71 @@ The players are members of a small, isolated village nestled on the edge of a va
         </div>
         <p class="output">(Results will appear here)</p>
     </main>
+
+    <!-- Interactive AI Story Line Workshop Modal -->
+    <div id="storylineModal" class="storyline-modal" role="dialog" aria-modal="true" aria-labelledby="storylineModalTitle" aria-hidden="true" style="display: none;">
+        <div class="storyline-modal-content">
+            <div class="storyline-modal-header">
+                <div>
+                    <h2 id="storylineModalTitle">&#10024; AI Story Line Workshop</h2>
+                    <p class="storyline-modal-subtitle">Chat back and forth with the AI Story Architect to brainstorm and refine your campaign's opening premise.</p>
+                </div>
+                <button type="button" id="closeStorylineModal" class="storyline-modal-close" aria-label="Close">&times;</button>
+            </div>
+
+            <div class="storyline-workshop-body">
+                <div class="storyline-chat-pane">
+                    <div id="storylineChatFeed" class="storyline-chat-feed" aria-live="polite"></div>
+
+                    <div id="storylineQuickChips" class="storyline-chips-bar"></div>
+
+                    <form id="storylineChatForm" class="storyline-chat-form" novalidate>
+                        <textarea
+                            id="storylineChatInput"
+                            rows="2"
+                            placeholder="Share an idea, theme, villain, or twist (e.g., 'A heist aboard a cursed skyship' or 'Make the villain a fallen mentor')..."
+                        ></textarea>
+                        <div class="storyline-chat-form-footer">
+                            <span id="storylineChatStatus" class="storyline-status" style="display: none;">The Story Architect is crafting ideas...</span>
+                            <div class="storyline-chat-form-btns">
+                                <button type="button" id="resetStorylineChatBtn" class="storyline-btn-secondary">Start Over</button>
+                                <button type="submit" id="sendStorylineChatBtn" class="storyline-btn-primary">Send</button>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="storylineChatError" class="storyline-error" role="alert" style="display: none;"></div>
+                </div>
+
+                <div class="storyline-draft-pane">
+                    <div class="storyline-draft-header">
+                        <label for="storylineDraftPreview">Current Story Line Draft</label>
+                        <span class="storyline-draft-hint">Editable before applying</span>
+                    </div>
+                    <textarea
+                        id="storylineDraftPreview"
+                        rows="8"
+                        placeholder="Your collaboratively created story line draft will appear here as you chat with the AI..."
+                    ></textarea>
+
+                    <div id="storylineSuggestedSettingRow" class="storyline-setting-suggestion" style="display: none;">
+                        <label class="storyline-checkbox-label">
+                            <input type="checkbox" id="applySuggestedSettingCheckbox" checked />
+                            <span>Also update Campaign Setting to: <strong id="suggestedSettingText"></strong></span>
+                        </label>
+                    </div>
+
+                    <div class="storyline-draft-actions">
+                        <button type="button" id="cancelStorylineModalBtn" class="storyline-btn-secondary">Cancel</button>
+                        <button type="button" id="useStorylineDraftBtn" class="storyline-btn-apply" disabled>Use This Story Line</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/markdown-it@8.4.2/dist/markdown-it.min.js"></script>
     <script src="https://unpkg.com/base64-js@1.3.0/base64js.min.js"></script>
     <script type="module" src="/main.js"></script>
-    <script>
-        const form = document.getElementById('adventure-form');
-        const spinner = document.getElementById('spinner');
-        const output = document.querySelector('.output');
-        const errorPopup = document.getElementById('error-popup');
-
-        function showErrorPopup() {
-            errorPopup.style.display = 'block';
-            setTimeout(() => {
-                errorPopup.style.display = 'none';
-            }, 3000); // Hide after 3 seconds
-        }
-
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            spinner.style.display = 'block';
-            output.innerHTML = '';
-        });
-    </script>
 </body>
 
 </html>
