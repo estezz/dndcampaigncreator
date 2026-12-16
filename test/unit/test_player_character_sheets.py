@@ -124,6 +124,78 @@ class TestPlayerCharacterSheetRendering:
         assert "Magic Missile" in wizard_html
         assert "Misty Step" in wizard_html
 
+    def test_spellcaster_sheet_renders_full_width_grouped_spell_cards(
+        self, jinja_env, wizard_data, campaign_data
+    ):
+        custom = copy.deepcopy(wizard_data)
+        custom["playerCharacters"][0]["spells"] = [
+            {"name": "Misty Step", "level": 2, "bonus": 0, "damage": 0, "description": "Teleport 30 ft."},
+            {"name": "Fire Bolt", "level": 0, "bonus": 5, "damage": 10, "description": "Hurl a mote of fire."},
+            {"name": "Magic Missile", "level": 1, "bonus": 0, "damage": 10, "description": "Three auto-hit darts."},
+            {"name": "Shield", "level": 1, "bonus": 0, "damage": 0, "description": "+5 AC reaction."},
+        ]
+        rendered = jinja_env.get_template("player_character_sheets.html").render(custom)
+
+        # Spellcasting is rendered full-width outside .pc-body-grid as level-grouped spell cards
+        assert 'class="pc-section-card pc-spellcasting-card"' in rendered
+        assert 'class="pc-spells-grid"' in rendered
+        assert 'class="pc-spell-card"' in rendered
+        assert "Cantrips (0 Level)" in rendered
+        assert "1st-Level Spells" in rendered
+        assert "2nd-Level Spells" in rendered
+        assert "4 Total" in rendered
+        assert "Cantrips: 1" in rendered
+        assert "Leveled: 3" in rendered
+        assert "Spell Atk: +5" in rendered
+        assert "+5 Hit" in rendered
+        assert "Dmg 10" in rendered
+        # Cantrips appear before 1st-level, which appear before 2nd-level
+        assert rendered.index("Cantrips (0 Level)") < rendered.index("1st-Level Spells") < rendered.index("2nd-Level Spells")
+
+        # Non-spellcaster uses compact empty card
+        fighter_html = jinja_env.get_template("player_character_sheets.html").render(campaign_data)
+        assert "pc-spellcasting-empty" in fighter_html
+        assert "No spells prepared or known." in fighter_html
+        assert "pc-spell-slots-bar" not in fighter_html
+
+    def test_printable_spell_slots_render_accurate_checkboxes_by_class_and_level(
+        self, jinja_env, wizard_data
+    ):
+        # Level 3 Wizard (full caster): 4x 1st-level + 2x 2nd-level = 6 slot boxes
+        wiz3 = copy.deepcopy(wizard_data)
+        wiz3["playerCharacters"][0]["characterClass"] = "Wizard"
+        wiz3["playerCharacters"][0]["level"] = 3
+        wiz3_html = jinja_env.get_template("player_character_sheets.html").render(wiz3)
+        assert 'class="pc-spell-slots-bar"' in wiz3_html
+        assert 'data-slot-level="1"' in wiz3_html
+        assert 'data-slot-level="2"' in wiz3_html
+        assert 'data-slot-level="3"' not in wiz3_html
+        assert wiz3_html.count('class="pc-slot-box"') == 6
+
+        # Level 5 Paladin (half caster): 4x 1st-level + 2x 2nd-level = 6 slot boxes
+        pal5 = copy.deepcopy(wizard_data)
+        pal5["playerCharacters"][0]["characterClass"] = "Paladin"
+        pal5["playerCharacters"][0]["level"] = 5
+        pal5_html = jinja_env.get_template("player_character_sheets.html").render(pal5)
+        assert 'data-slot-level="1"' in pal5_html
+        assert 'data-slot-level="2"' in pal5_html
+        assert 'data-slot-level="3"' not in pal5_html
+        assert pal5_html.count('class="pc-slot-box"') == 6
+
+        # Level 11 Warlock: 3x Pact (5th) + 1x Arcanum 6th = 4 slot boxes
+        lock11 = copy.deepcopy(wizard_data)
+        lock11["playerCharacters"][0]["characterClass"] = "Warlock"
+        lock11["playerCharacters"][0]["level"] = 11
+        lock11_html = jinja_env.get_template("player_character_sheets.html").render(lock11)
+        assert "Pact (5th)" in lock11_html
+        assert "Arcanum 6th" in lock11_html
+        assert lock11_html.count('class="pc-slot-box"') == 4
+
+        # Print CSS keeps checkboxes crisp & pencil-friendly
+        css = (TEMPLATES_PATH / "campaign_style.css").read_text(encoding="utf-8")
+        assert ".character-sheet .pc-slot-box" in css
+        assert "width: 10pt;" in css
+
     def test_multiple_characters_render_as_separate_character_sheet_articles(
         self, jinja_env, wizard_data, campaign_data
     ):

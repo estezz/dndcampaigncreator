@@ -11,6 +11,9 @@
                 <p style="text-align: center;">
                     <img src="{{reward.image.url}}" alt="{{reward.name}}" class="center" width="80%" />
                 </p>
+                <div class="image-edit-bar">
+                    <button type="button" class="edit-image-btn" data-image-target="reward" data-item-index="{{ loop.index0 }}" data-image-label="{{ reward.name }}" data-image-url="{{ reward.image.url }}" data-image-prompt="{{ reward.image.prompt }}" data-image-description="{{ reward.image.description }}">&#10024; Edit Image</button>
+                </div>
         </div>
         {% endfor %}
     </div>

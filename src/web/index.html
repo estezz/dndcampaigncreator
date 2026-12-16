@@ -5,77 +5,172 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>D&amp;D Campaign Generator</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="style.css?v=3">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap" rel="stylesheet">
 </head>
 
 <body>
-    <main>
-        <h1>D&amp;D Campaign Details</h1>
-
-        <section id="saved-campaigns-section" class="saved-campaigns" aria-labelledby="saved-campaigns-heading">
-            <div class="saved-campaigns-header">
-                <h2 id="saved-campaigns-heading">Previously Worked On Campaigns</h2>
-                <button type="button" id="refresh-campaigns-btn" class="saved-campaigns-refresh">Refresh</button>
+    <div id="workspace-layout" class="workspace-layout">
+        <!-- LEFT PANE: Starting Inputs & Saved Campaigns -->
+        <aside id="inputs-pane" class="inputs-pane" aria-label="Campaign Starting Inputs">
+            <div class="inputs-pane-header">
+                <h1>D&amp;D Campaign Creator</h1>
+                <p class="inputs-pane-subtitle">Configure your starting inputs or open a saved campaign</p>
+                <div id="user-account-bar" class="user-account-bar" style="display: none;">
+                    <span class="user-account-label">Signed in as <strong id="user-account-name"></strong></span>
+                    <button type="button" id="logout-btn" class="user-logout-btn">Log Out</button>
+                </div>
             </div>
-            <div id="saved-campaigns-list" class="saved-campaigns-list">
-                <p class="saved-campaigns-empty">Loading saved campaigns...</p>
+
+            <div id="editing-mode-banner" class="editing-mode-banner" style="display: none;">
+                <div class="editing-mode-info">
+                    <span class="editing-mode-badge">Editing Current Campaign</span>
+                    <strong id="editing-mode-title" class="editing-mode-title"></strong>
+                    <span class="editing-mode-hint">Changing inputs below updates this campaign in place.</span>
+                </div>
+                <button type="button" id="new-campaign-btn" class="new-campaign-btn">+ New Campaign</button>
+            </div>
+
+            <form id="adventure-form">
+                <div class="full-width">
+                    <label for="campaignSetting">Campaign Setting:</label>
+                    <textarea id="campaignSetting" name="campaignSetting" rows="3" required>Forgotten Realms</textarea>
+                </div>
+                <div class="inputs-grid-2x2 full-width">
+                    <div>
+                        <label for="partySize">Party Size:</label>
+                        <input type="number" id="partySize" name="partySize" min="1" max="10" value="4" required>
+                    </div>
+                    <div>
+                        <label for="characterLevel">Character Level:</label>
+                        <input type="number" id="characterLevel" name="characterLevel" min="1" max="20" value="2" required>
+                    </div>
+                    <div>
+                        <label for="numberOfSessions">Sessions:</label>
+                        <input type="number" id="numberOfSessions" name="numberOfSessions" min="1" value="4" required>
+                    </div>
+                    <div>
+                        <label for="numberOfHoursPerSession">Hours / Session:</label>
+                        <input type="number" id="numberOfHoursPerSession" name="numberOfHoursPerSession" min="1" value="3"
+                            required>
+                    </div>
+                </div>
+                <div class="full-width">
+                    <div class="storyline-label-row">
+                        <label for="storyLine">Story Line:</label>
+                        <button type="button" id="open-storyline-ai-btn" class="storyline-ai-btn">&#10024; Brainstorm with AI</button>
+                    </div>
+                    <textarea id="storyLine" name="storyLine" rows="6" required>The players are members of a small, isolated village nestled on the edge of a vast, ancient forest. The village has always lived in relative peace, protected by the forest's natural barriers and the goodwill of the local spirits. However, this peace is shattered when a mysterious blight begins to spread from the heart of the woods, causing crops to wither, animals to fall sick, and a creeping dread to settle over the community.</textarea>
+                </div>
+                <div class="full-width">
+                    <button class="dragon-btn" id="generate-button" type="submit">
+                        <span class="dragon-scales"></span>
+                        <span class="btn-text">Awaken the Dragon</span>
+                    </button>
+                </div>
+            </form>
+
+            <p class="output" aria-live="polite"></p>
+
+            <section id="saved-campaigns-section" class="saved-campaigns" aria-labelledby="saved-campaigns-heading">
+                <div class="saved-campaigns-header">
+                    <h2 id="saved-campaigns-heading">Previously Worked On Campaigns</h2>
+                    <button type="button" id="refresh-campaigns-btn" class="saved-campaigns-refresh">Refresh</button>
+                </div>
+                <div id="saved-campaigns-list" class="saved-campaigns-list">
+                    <p class="saved-campaigns-empty">Loading saved campaigns...</p>
+                </div>
+            </section>
+        </aside>
+
+        <!-- RIGHT PANE: Campaign Story Viewer & Editor -->
+        <section id="story-pane" class="story-pane" aria-label="Campaign Story">
+            <header class="story-pane-header">
+                <div class="story-pane-header-left">
+                    <button type="button" id="toggle-inputs-pane-btn" class="pane-toggle-btn" title="Hide or show the starting inputs pane">&larr; Hide Inputs</button>
+                    <h2 id="story-pane-title" class="story-pane-title">Campaign Story</h2>
+                </div>
+                <div id="story-pane-actions" class="story-pane-actions" style="display: none;">
+                    <a id="story-pane-play-link" class="story-pane-btn story-pane-btn-play" href="#">&#9876; Play</a>
+                    <a id="story-pane-pdf-link" class="story-pane-btn" href="#">PDF</a>
+                    <a id="story-pane-full-link" class="story-pane-btn" href="#" target="_blank" rel="noopener">Full Page &#8599;</a>
+                </div>
+            </header>
+
+            <div class="story-pane-body">
+                <div class="spinner-container" id="spinner" role="status" aria-live="polite">
+                    <div class="gen-progress-card">
+                        <div id="gen-stage-badge" class="gen-stage-badge">Animation 1 of 3 &bull; Casting the Fate Dice</div>
+
+                        <div class="gen-stage-viewport">
+                            <!-- Animation 1 (0-10s): Realistic 3D Rolling D20 -->
+                            <div class="gen-stage-panel is-active" data-gen-stage="d20">
+                                <div class="d20-stage">
+                                    <canvas id="d20-canvas" class="d20-canvas" width="260" height="220" aria-hidden="true"></canvas>
+                                    <div id="d20-roll-readout" class="d20-roll-readout">Rolling d20...</div>
+                                </div>
+                            </div>
+
+                            <!-- Animation 2 (10-20s): Enchanted Cartographer's Realm Map -->
+                            <div class="gen-stage-panel" data-gen-stage="map">
+                                <div class="gen-canvas-stage">
+                                    <canvas id="realm-map-canvas" class="gen-scene-canvas" width="320" height="220" aria-hidden="true"></canvas>
+                                    <div class="d20-roll-readout">Charting Realms &amp; Roads</div>
+                                </div>
+                            </div>
+
+                            <!-- Animation 3 (20-30s): Awakening the Dragon's Forge -->
+                            <div class="gen-stage-panel" data-gen-stage="forge">
+                                <div class="gen-canvas-stage">
+                                    <canvas id="dragon-forge-canvas" class="gen-scene-canvas" width="320" height="220" aria-hidden="true"></canvas>
+                                    <div class="d20-roll-readout is-crit">Forging Heroes &amp; Monsters</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="spinner-caption" class="spinner-caption">Awakening the dragon and forging your campaign...</p>
+                        <p id="spinner-subcaption" class="spinner-subcaption">Rolling for destiny, plot hooks, and perilous encounters&hellip;</p>
+
+                        <div class="gen-stage-pills" aria-label="Generation animation sequence">
+                            <div class="gen-stage-pill is-active" data-gen-pill="0">
+                                <span class="gen-stage-pill-label">1. Fate Dice</span>
+                                <span class="progress-pill-track"><span class="progress-pill-fill"></span></span>
+                            </div>
+                            <div class="gen-stage-pill" data-gen-pill="1">
+                                <span class="gen-stage-pill-label">2. Realm Map</span>
+                                <span class="progress-pill-track"><span class="progress-pill-fill"></span></span>
+                            </div>
+                            <div class="gen-stage-pill" data-gen-pill="2">
+                                <span class="gen-stage-pill-label">3. Dragon's Forge</span>
+                                <span class="progress-pill-track"><span class="progress-pill-fill"></span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="story-pane-empty" class="story-pane-empty">
+                    <div class="story-pane-empty-card">
+                        <div class="story-pane-empty-icon">&#9876;</div>
+                        <h3>Your Campaign Story Appears Here</h3>
+                        <p>
+                            Set up your world, party size, level, and story line in the left pane (or brainstorm one with AI), then click <strong>Awaken the Dragon</strong> to generate your adventure.
+                        </p>
+                        <p class="story-pane-empty-hint">
+                            You can also click <strong>Open</strong> on any previously worked on campaign in the left pane to view, edit, export, or play it right here.
+                        </p>
+                    </div>
+                </div>
+
+                <iframe
+                    id="story-pane-frame"
+                    class="story-pane-frame"
+                    title="Campaign Story"
+                    style="display: none;"
+                ></iframe>
             </div>
         </section>
-
-        <form id="adventure-form">
-            <div class="full-width">
-                <label for="campaignSetting">Campaign Setting:</label>
-                <textarea id="campaignSetting" name="campaignSetting" rows="4" required>Forgotten Realms</textarea>
-            </div>
-            <div class="horizontal-group full-width">
-                <div>
-                    <label for="partySize">Party Size:</label>
-                    <input type="number" id="partySize" name="partySize" min="1" max="10" value="4" required>
-                </div>
-                <div>
-                    <label for="characterLevel">Character Level:</label>
-                    <input type="number" id="characterLevel" name="characterLevel" min="1" max="20" value="2" required>
-                </div>
-                <div>
-                    <label for="numberOfSessions">Number of Sessions:</label>
-                    <input type="number" id="numberOfSessions" name="numberOfSessions" min="1" value="4" required>
-                </div>
-                <div>
-                    <label for="numberOfHoursPerSession">Hours Per Session:</label>
-                    <input type="number" id="numberOfHoursPerSession" name="numberOfHoursPerSession" min="1" value="3"
-                        required>
-                </div>
-            </div>
-            <div class="full-width">
-                <div class="storyline-label-row">
-                    <label for="storyLine">Story Line:</label>
-                    <button type="button" id="open-storyline-ai-btn" class="storyline-ai-btn">&#10024; Brainstorm with AI</button>
-                </div>
-                <textarea id="storyLine" name="storyLine" rows="6" required>The players are members of a small, isolated village nestled on the edge of a vast, ancient forest. The village has always lived in relative peace, protected by the forest's natural barriers and the goodwill of the local spirits. However, this peace is shattered when a mysterious blight begins to spread from the heart of the woods, causing crops to wither, animals to fall sick, and a creeping dread to settle over the community.</textarea>
-            </div>
-            <div class="full-width">
-                <button class="dragon-btn" id="generate-button" type="submit">
-                    <span class="dragon-scales"></span>
-                    <span class="btn-text">Awaken the Dragon</span>
-                </button>
-            </div>
-        </form>
-        <div class="spinner-container" id="spinner">
-            <svg class="d20-spinner" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-                <polygon points="50,1 85,25 85,75 50,99 15,75 15,25" fill="#f0f0f0" stroke="#000" stroke-width="2" />
-                <polygon points="50,1 85,25 50,45" fill="#dcdcdc" />
-                <polygon points="85,25 85,75 50,45" fill="#c0c0c0" />
-                <polygon points="85,75 50,99 50,45" fill="#a9a9a9" />
-                <polygon points="50,99 15,75 50,45" fill="#808080" />
-                <polygon points="15,75 15,25 50,45" fill="#696969" />
-                <polygon points="15,25 50,1 50,45" fill="#585858" />
-                <text x="50" y="30" font-family="Arial, sans-serif" font-size="12" text-anchor="middle"
-                    dy=".3em">20</text>
-            </svg>
-        </div>
-        <p class="output">(Results will appear here)</p>
-    </main>
+    </div>
 
     <!-- Interactive AI Story Line Workshop Modal -->
     <div id="storylineModal" class="storyline-modal" role="dialog" aria-modal="true" aria-labelledby="storylineModalTitle" aria-hidden="true" style="display: none;">
@@ -138,9 +233,73 @@
         </div>
     </div>
 
+    <!-- D&D Themed PDF Binding Progress Overlay -->
+    <div id="pdf-progress-overlay" class="pdf-progress-overlay" role="dialog" aria-modal="true" aria-labelledby="pdf-progress-heading" style="display: none;">
+        <div class="pdf-progress-card">
+            <div class="pdf-progress-corners" aria-hidden="true"></div>
+            <div class="pdf-progress-emblem" aria-hidden="true">
+                <svg class="pdf-rune-ring" viewBox="0 0 120 120" width="96" height="96">
+                    <circle cx="60" cy="60" r="54" fill="none" stroke="#c5a059" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.85" />
+                    <circle cx="60" cy="60" r="45" fill="none" stroke="#8b0000" stroke-width="1.2" stroke-dasharray="2 6" opacity="0.7" />
+                    <polygon points="60,4 64,12 56,12" fill="#c5a059" />
+                    <polygon points="60,116 64,108 56,108" fill="#c5a059" />
+                    <polygon points="4,60 12,64 12,56" fill="#c5a059" />
+                    <polygon points="116,60 108,64 108,56" fill="#c5a059" />
+                </svg>
+                <div class="pdf-wax-seal">
+                    <svg viewBox="0 0 64 64" width="46" height="46">
+                        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#8b0000" stroke="#f0d48a" stroke-width="2.5" />
+                        <polygon points="32,4 48,26 16,26" fill="rgba(255,230,170,0.16)" stroke="#f0d48a" stroke-width="1.2" />
+                        <polygon points="32,60 48,38 16,38" fill="rgba(0,0,0,0.22)" stroke="#f0d48a" stroke-width="1.2" />
+                        <text x="32" y="37" text-anchor="middle" fill="#fff3d1" font-family="Cinzel, Georgia, serif" font-size="14" font-weight="900">20</text>
+                    </svg>
+                </div>
+            </div>
+
+            <h2 id="pdf-progress-heading" class="pdf-progress-title">Binding the Campaign Tome</h2>
+            <p id="pdf-progress-campaign-name" class="pdf-progress-subtitle">Preparing your printable D&amp;D adventure…</p>
+
+            <div class="pdf-progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pdf-progress-bar-wrap">
+                <div id="pdf-progress-bar-fill" class="pdf-progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <div class="pdf-progress-status-row">
+                <span id="pdf-progress-stage-label" class="pdf-progress-stage-label">Unrolling the Ancient Parchment…</span>
+                <span id="pdf-progress-percent" class="pdf-progress-percent">0%</span>
+            </div>
+
+            <ol id="pdf-progress-steps" class="pdf-progress-steps">
+                <li class="pdf-step-item" data-step="0">
+                    <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                    <span><strong>Unrolling the Ancient Parchment</strong> — Gathering lore, NPCs &amp; plot arcs</span>
+                </li>
+                <li class="pdf-step-item" data-step="1">
+                    <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                    <span><strong>Illuminating Maps &amp; Portraits</strong> — Embedding artwork &amp; regional maps</span>
+                </li>
+                <li class="pdf-step-item" data-step="2">
+                    <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                    <span><strong>Inscribing Character Grimoires</strong> — Laying out hero sheets &amp; spell slots</span>
+                </li>
+                <li class="pdf-step-item" data-step="3">
+                    <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                    <span><strong>Sealing the Dragon's Wax</strong> — Binding your printable PDF tome</span>
+                </li>
+            </ol>
+
+            <p id="pdf-progress-tip" class="pdf-progress-tip">
+                Scribe's Note: Each hero's character sheet is bound onto its own printable page with checkable spell slots.
+            </p>
+
+            <div id="pdf-progress-error-box" class="pdf-progress-error-box" style="display: none;" role="alert">
+                <p id="pdf-progress-error-text"></p>
+                <button type="button" id="pdf-progress-close-btn" class="pdf-progress-close-btn">Close</button>
+            </div>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/markdown-it@8.4.2/dist/markdown-it.min.js"></script>
     <script src="https://unpkg.com/base64-js@1.3.0/base64js.min.js"></script>
-    <script type="module" src="/main.js"></script>
+    <script type="module" src="/main.js?v=3"></script>
 </body>
 
 </html>

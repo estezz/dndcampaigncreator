@@ -17,6 +17,9 @@
             <h3>{{character.name}}</h3>
             {% if character.image and character.image.url %}
             <img src="{{character.image.url}}" alt="{{character.name}}" class="center" width="80%" />
+            <div class="image-edit-bar">
+                <button type="button" class="edit-image-btn" data-image-target="npc" data-item-index="{{ loop.index0 }}" data-image-label="{{ character.name }}" data-image-url="{{ character.image.url }}" data-image-prompt="{{ character.image.prompt }}" data-image-description="{{ character.image.description }}">&#10024; Edit Image</button>
+            </div>
             {% endif %}
             <div class="npc-role">{{character.image.description}}</div>
             <hr class="tapered-rule">

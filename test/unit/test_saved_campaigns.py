@@ -52,7 +52,8 @@ class TestSavedCampaignsPersistence:
         migrate_legacy_campaigns(str(legacy_dir), str(saved_dir))
 
         assert not legacy_file.exists()
-        assert (saved_dir / "campaign_abc123.json").is_file()
+        assert (saved_dir / "campaign_abc123" / "campaign.json").is_file()
+        assert (saved_dir / "campaign_abc123" / "images").is_dir()
         assert (legacy_dir / "dnd.log").is_file()
 
     def test_list_campaigns_returns_sorted_metadata_and_skips_corrupt_files(
@@ -163,7 +164,8 @@ class TestSavedCampaignsPersistence:
         assert resp.status_code == 200
         campaign_id = resp.headers.get("X-Campaign-Id")
         assert campaign_id and campaign_id.startswith("campaign_")
-        assert (saved_dir / f"{campaign_id}.json").is_file()
+        assert (saved_dir / campaign_id / "campaign.json").is_file()
+        assert (saved_dir / campaign_id / "images").is_dir()
 
         list_resp = test_client.get("/api/campaigns")
         ids = [c["id"] for c in list_resp.get_json()["campaigns"]]
@@ -177,3 +179,129 @@ class TestSavedCampaignsPersistence:
         assert 'id="saved-campaigns-section"' in html_body
         assert 'id="saved-campaigns-list"' in html_body
         assert "Previously Worked On Campaigns" in html_body
+        assert 'id="workspace-layout"' in html_body
+        assert 'id="inputs-pane"' in html_body
+        assert 'id="story-pane"' in html_body
+        assert 'id="story-pane-frame"' in html_body
+        assert 'id="editing-mode-banner"' in html_body
+        assert 'id="new-campaign-btn"' in html_body
+        assert html_body.index('id="inputs-pane"') < html_body.index('id="story-pane"')
+
+    def test_update_inputs_modifies_existing_campaign_in_place_without_creating_new_file(
+        self, client, sample_campaign
+    ):
+        test_client, saved_dir = client
+
+        # Create initial campaign via generate endpoint
+        create_resp = test_client.post(
+            "/api/generate/campaign",
+            json={
+                "campaignSetting": "Forgotten Realms",
+                "partySize": 2,
+                "characterLevel": 2,
+                "numberOfSessions": 3,
+                "numberOfHoursPerSession": 3,
+                "storyLine": "Initial forest blight mystery.",
+            },
+        )
+        assert create_resp.status_code == 200
+        campaign_id = create_resp.headers.get("X-Campaign-Id")
+        assert campaign_id
+
+        # Add a custom plot media item to verify in-place updates preserve it
+        camp_file = saved_dir / campaign_id / "campaign.json"
+        saved_before = json.loads(camp_file.read_text(encoding="utf-8"))
+        saved_before["mainPlotSteps"][0]["media"] = [
+            {
+                "kind": "map",
+                "title": "Existing Village Map",
+                "url": "https://example.com/village_map.png",
+                "description": "Custom map",
+                "prompt": "Village map",
+            }
+        ]
+        camp_file.write_text(json.dumps(saved_before, indent=4), encoding="utf-8")
+
+        # GET /api/campaigns/<id>/inputs returns saved original inputs
+        inputs_resp = test_client.get(f"/api/campaigns/{campaign_id}/inputs")
+        assert inputs_resp.status_code == 200
+        orig_inputs = inputs_resp.get_json()["inputs"]
+        assert orig_inputs["campaignSetting"] == "Forgotten Realms"
+        assert orig_inputs["partySize"] == 2
+        assert orig_inputs["storyLine"] == "Initial forest blight mystery."
+
+        # Update inputs on the active campaign -> MUST update same file, NOT create a second file
+        update_resp = test_client.post(
+            f"/api/campaigns/{campaign_id}/update-inputs",
+            json={
+                "campaignSetting": "Eberron — Sharn Skyways",
+                "partySize": 4,
+                "characterLevel": 5,
+                "numberOfSessions": 4,
+                "numberOfHoursPerSession": 4,
+                "storyLine": "A skyship relic heist across the towers of Sharn.",
+            },
+        )
+        assert update_resp.status_code == 200
+        assert update_resp.headers.get("X-Campaign-Id") == campaign_id
+
+        # Verify still only 1 saved campaign folder exists
+        campaign_folders = [
+            p for p in saved_dir.iterdir() if p.is_dir() and (p / "campaign.json").is_file()
+        ]
+        assert len(campaign_folders) == 1
+        assert campaign_folders[0].name == campaign_id
+
+        updated = json.loads(camp_file.read_text(encoding="utf-8"))
+        assert updated["setting"] == "Eberron — Sharn Skyways"
+        assert updated["partySize"] == 4
+        assert updated["characterLevel"] == 5
+        assert len(updated["playerCharacters"]) == 4
+        assert len(updated["mainPlotSteps"]) == 4
+        assert "skyship relic heist" in updated["setup"].lower()
+        assert updated["originalInputs"]["numberOfHoursPerSession"] == 4
+        assert updated["mainPlotSteps"][0]["media"][0]["title"] == "Existing Village Map"
+
+        # Invalid/missing campaign ID -> 404; empty payload -> 400
+        assert test_client.get("/api/campaigns/missing_id/inputs").status_code == 404
+        assert test_client.post("/api/campaigns/missing_id/update-inputs", json={"partySize": 3}).status_code == 404
+        assert test_client.post(f"/api/campaigns/{campaign_id}/update-inputs", json={}).status_code == 400
+
+    def test_favicon_routes_and_html_links(self, client):
+        test_client, _ = client
+
+        svg_resp = test_client.get("/favicon.svg")
+        assert svg_resp.status_code == 200
+        assert b"<svg" in svg_resp.data
+
+        ico_resp = test_client.get("/favicon.ico")
+        assert ico_resp.status_code == 200
+        assert b"<svg" in ico_resp.data
+
+        index_html = test_client.get("/").get_data(as_text=True)
+        assert 'rel="icon" type="image/svg+xml" href="/favicon.svg"' in index_html
+
+        templates_dir = (Path(__file__).parent / ".." / ".." / "src" / "templates").resolve()
+        for tmpl_name in ("main_campaign_template.html", "play_campaign.html", "404.html", "500.html"):
+            tmpl_text = (templates_dir / tmpl_name).read_text(encoding="utf-8")
+            assert 'href="/favicon.svg"' in tmpl_text
+
+    def test_campaign_generation_progress_plays_three_10s_animations(self, client):
+        test_client, _ = client
+        index_html = test_client.get("/").get_data(as_text=True)
+
+        assert 'data-gen-stage="d20"' in index_html
+        assert 'data-gen-stage="map"' in index_html
+        assert 'data-gen-stage="forge"' in index_html
+        assert 'id="d20-canvas"' in index_html
+        assert 'id="realm-map-canvas"' in index_html
+        assert 'id="dragon-forge-canvas"' in index_html
+
+        web_dir = (Path(__file__).parent / ".." / ".." / "src" / "web").resolve()
+        anim_js = (web_dir / "campaign_progress_animations.js").read_text(encoding="utf-8")
+        main_js = (web_dir / "main.js").read_text(encoding="utf-8")
+        assert "STAGE_DURATION_MS = 10000" in anim_js
+        assert "class RealmMapAnimator" in anim_js
+        assert "class DragonForgeAnimator" in anim_js
+        assert "class CampaignProgressShowcase" in anim_js
+        assert "durationMs: 10000" in main_js

@@ -7,6 +7,7 @@ import logging
 import os
 import random
 import re
+import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,8 +15,18 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
+from campaign_storage import get_campaign_play_session_path, localize_single_image_url
 from gemini_text_client import GeminiTextClient
+from image_generation_interface import ImageGenerationInterface
+from mock_image_client import MockImageClient
 from mock_text_client import MockTextClient
+from open5e_client import Open5eClient, get_open5e_client
+from open5e_rule_engine import (
+    Open5eRuleEngine,
+    build_character_rule_resources,
+    ensure_party_rule_state,
+)
+from runware_image_client import RunwareImageClient
 from text_generation_interface import TextGenerationInterface
 
 logger = logging.getLogger(__name__)
@@ -85,6 +96,14 @@ class DmTurnSchema(BaseModel):
     triggerEncounterMonsters: list[str] = Field(
         default_factory=list,
         description="Optional exact monster names from the campaign if combat breaks out.",
+    )
+    sceneImagePrompt: str = Field(
+        default="",
+        description=(
+            "Vivid, self-contained 1-2 sentence visual prompt depicting the current situation "
+            "for a fantasy illustrator: setting, lighting, mood, characters/monsters visible, "
+            "and key action happening right now. No text overlays or UI labels."
+        ),
     )
 
 
@@ -223,22 +242,22 @@ def _build_party_state(
         max_hp = max(1, _parse_int(stats.get("HP"), 12))
         ac = max(1, _parse_int(stats.get("AC"), 10))
         init_mod = _parse_int(stats.get("Initiative"), _ability_modifier(stats.get("Dex", 10)))
-        party_state.append(
-            {
-                "index": idx,
-                "name": str(pc.get("name") or f"Hero {idx + 1}"),
-                "characterClass": str(pc.get("characterClass") or "Adventurer"),
-                "race": str(pc.get("race") or "Human"),
-                "level": max(1, _parse_int(pc.get("level"), 1)),
-                "role": "player" if idx == player_index else "companion",
-                "hp": max_hp,
-                "maxHp": max_hp,
-                "ac": ac,
-                "initiativeMod": init_mod,
-                "conditions": [],
-                "imageUrl": str((pc.get("image") or {}).get("url") or ""),
-            }
-        )
+        member_entry: dict[str, Any] = {
+            "index": idx,
+            "name": str(pc.get("name") or f"Hero {idx + 1}"),
+            "characterClass": str(pc.get("characterClass") or "Adventurer"),
+            "race": str(pc.get("race") or "Human"),
+            "level": max(1, _parse_int(pc.get("level"), 1)),
+            "role": "player" if idx == player_index else "companion",
+            "hp": max_hp,
+            "maxHp": max_hp,
+            "ac": ac,
+            "initiativeMod": init_mod,
+            "conditions": [],
+            "imageUrl": str((pc.get("image") or {}).get("url") or ""),
+        }
+        member_entry.update(build_character_rule_resources(pc))
+        party_state.append(member_entry)
     return party_state
 
 
@@ -304,9 +323,22 @@ def _summarize_campaign_for_dm(
     for member in play_state.get("partyState") or []:
         role_tag = "PLAYER (controlled by human)" if member.get("role") == "player" else "AI COMPANION"
         conds = ", ".join(member.get("conditions") or []) or "None"
+        slot_parts: list[str] = []
+        for lvl_str, s_info in sorted((member.get("spellSlots") or {}).items(), key=lambda kv: _parse_int(kv[0], 0)):
+            if isinstance(s_info, dict) and _parse_int(s_info.get("max"), 0) > 0:
+                rem = max(0, _parse_int(s_info.get("max"), 0) - _parse_int(s_info.get("used"), 0))
+                slot_parts.append(f"L{lvl_str}:{rem}/{s_info['max']}")
+        pact = member.get("pactSlots")
+        if isinstance(pact, dict) and _parse_int(pact.get("max"), 0) > 0:
+            rem = max(0, _parse_int(pact.get("max"), 0) - _parse_int(pact.get("used"), 0))
+            slot_parts.append(f"Pact(L{pact.get('level', 1)}):{rem}/{pact['max']}")
+        slots_txt = f", Spell Slots: {' '.join(slot_parts)}" if slot_parts else ""
+        conc = member.get("concentration")
+        conc_txt = f", Concentrating: {conc['spell']}" if isinstance(conc, dict) and conc.get("spell") else ""
         party_lines.append(
             f"  - {member['name']} ({member['race']} {member['characterClass']} Lvl {member['level']}) "
-            f"[{role_tag}] HP {member['hp']}/{member['maxHp']}, AC {member['ac']}, Conditions: {conds}"
+            f"[{role_tag}] HP {member['hp']}/{member['maxHp']}, AC {member['ac']}, "
+            f"Conditions: {conds}{slots_txt}{conc_txt}"
         )
 
     player_attacks = ", ".join(
@@ -382,24 +414,42 @@ class CampaignPlayEngine:
         self,
         campaigns_dir: Path | str,
         text_client: TextGenerationInterface | None = None,
+        open5e_client: Open5eClient | None = None,
+        image_client: ImageGenerationInterface | None = None,
     ) -> None:
         self.campaigns_dir = Path(campaigns_dir).resolve()
+        self.campaigns_dir.mkdir(parents=True, exist_ok=True)
         self.sessions_dir = self.campaigns_dir / "play_sessions"
-        self.sessions_dir.mkdir(parents=True, exist_ok=True)
+        self.open5e_client = open5e_client or get_open5e_client()
+        self.rule_engine = Open5eRuleEngine(self.open5e_client)
+
+        debug_mode = os.environ.get("FLASK_DEBUG") == "1"
+        in_test_env = "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
 
         if text_client is not None:
             self.text_client = text_client
         else:
-            debug_mode = os.environ.get("FLASK_DEBUG") == "1"
             self.text_client = MockTextClient() if debug_mode else GeminiTextClient()
 
+        if image_client is not None:
+            self.image_client = image_client
+        else:
+            self.image_client = MockImageClient() if (debug_mode or in_test_env) else RunwareImageClient()
+
     def session_path(self, campaign_id: str) -> Path:
+        """Return `<campaigns_dir>/<campaign_id>/play_session.json` inside the campaign folder."""
+        return get_campaign_play_session_path(self.campaigns_dir, campaign_id)
+
+    def _legacy_session_path(self, campaign_id: str) -> Path:
         return self.sessions_dir / f"{campaign_id}.json"
 
     def load_session(self, campaign_id: str) -> dict[str, Any] | None:
         path = self.session_path(campaign_id)
         if not path.is_file():
-            return None
+            legacy = self._legacy_session_path(campaign_id)
+            if not legacy.is_file():
+                return None
+            path = legacy
         with open(file=path, mode="r", encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, dict) else None
@@ -410,11 +460,14 @@ class CampaignPlayEngine:
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(file=path, mode="w", encoding="utf-8") as fh:
             json.dump(play_state, fh, indent=2)
+        legacy = self._legacy_session_path(campaign_id)
+        if legacy.is_file():
+            legacy.unlink()
 
     def delete_session(self, campaign_id: str) -> None:
-        path = self.session_path(campaign_id)
-        if path.is_file():
-            path.unlink()
+        for candidate in (self.session_path(campaign_id), self._legacy_session_path(campaign_id)):
+            if candidate.is_file():
+                candidate.unlink()
 
     def start_session(
         self,
@@ -475,10 +528,11 @@ class CampaignPlayEngine:
         action_text: str,
         roll_result: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Process a player action (and optional dice roll), get AI DM response, and persist."""
+        """Process a player action (and optional dice roll), enforce Open5e 5e rules, get AI DM response, and persist."""
         play_state = self.load_session(campaign_id)
         if play_state is None:
             raise ValueError("No active play session found for this campaign. Start one first.")
+        ensure_party_rule_state(play_state, campaign_data)
 
         cleaned_action = (action_text or "").strip()
         if not cleaned_action and not roll_result:
@@ -500,6 +554,15 @@ class CampaignPlayEngine:
         if not cleaned_action and roll_summary:
             cleaned_action = f"Rolls {roll_summary}"
 
+        prior_pending_check = play_state.get("pendingCheck")
+        pre_rule_events = self.rule_engine.adjudicate_player_turn(
+            play_state=play_state,
+            campaign_data=campaign_data,
+            action_text=cleaned_action,
+            roll_result=roll_result,
+            pending_check=prior_pending_check,
+        )
+
         player_msg = {
             "id": uuid.uuid4().hex[:10],
             "role": "player",
@@ -508,18 +571,21 @@ class CampaignPlayEngine:
             "companionLines": [],
             "suggestedActions": [],
             "rollSummary": roll_summary,
+            "ruleEvents": pre_rule_events,
             "timestamp": _now_iso(),
         }
         play_state.setdefault("messages", []).append(player_msg)
         # Clear pending check once the player responds with a roll or new action
         play_state["pendingCheck"] = None
 
+        binding_rulings = self.rule_engine.format_rulings_for_dm_prompt(pre_rule_events)
         dm_turn = self._invoke_dm(
             campaign_data=campaign_data,
             play_state=play_state,
             player_action=cleaned_action,
             roll_result=roll_summary,
             is_opening=False,
+            binding_rulings=binding_rulings,
         )
         self._apply_dm_turn(play_state, campaign_data, dm_turn)
         self.save_session(campaign_id, play_state)
@@ -533,14 +599,38 @@ class CampaignPlayEngine:
         label: str = "",
         bonus_override: int | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-        """Roll dice and record the result in the campaign's play session if one exists."""
+        """Roll dice with Open5e condition modifiers applied, and record it in the play session."""
+        play_state = self.load_session(campaign_id)
+        effective_advantage = advantage
+        rule_notes: list[str] = []
+        auto_fail_reason: str | None = None
+
+        if play_state is not None:
+            party = play_state.get("partyState") or []
+            p_idx = _parse_int(play_state.get("playerCharacterIndex"), 0)
+            active_member = party[p_idx] if 0 <= p_idx < len(party) else None
+            mod_eval = self.rule_engine.evaluate_roll_modifiers(
+                member=active_member,
+                label=label or expression,
+                requested_advantage=advantage,
+            )
+            effective_advantage = mod_eval["effectiveAdvantage"]
+            rule_notes = mod_eval["ruleNotes"]
+            auto_fail_reason = mod_eval["autoFailReason"]
+
         result = roll_dice_expression(
             expression=expression,
-            advantage=advantage,
+            advantage=effective_advantage,
             label=label,
             bonus_override=bonus_override,
         )
-        play_state = self.load_session(campaign_id)
+        if rule_notes:
+            result["ruleNotes"] = rule_notes
+        if effective_advantage != advantage:
+            result["requestedAdvantage"] = advantage
+        if auto_fail_reason:
+            result["autoFailReason"] = auto_fail_reason
+
         if play_state is not None:
             history = play_state.setdefault("diceHistory", [])
             history.insert(0, result)
@@ -559,6 +649,7 @@ class CampaignPlayEngine:
         play_state = self.load_session(campaign_id)
         if play_state is None:
             raise ValueError("No active play session found for this campaign. Start one first.")
+        ensure_party_rule_state(play_state, campaign_data)
 
         if action == "setCurrentStep":
             steps = campaign_data.get("mainPlotSteps") or []
@@ -603,16 +694,26 @@ class CampaignPlayEngine:
             if member_idx < 0 or member_idx >= len(party):
                 raise ValueError("Invalid memberIndex.")
             member = party[member_idx]
+            prev_hp = _parse_int(member.get("hp"), 0)
             if "hp" in payload and payload["hp"] is not None:
-                new_hp = _parse_int(payload["hp"], member["hp"])
+                new_hp = _parse_int(payload["hp"], prev_hp)
             else:
                 delta = _parse_int(payload.get("delta"), 0)
-                new_hp = member["hp"] + delta
+                new_hp = prev_hp + delta
             member["hp"] = max(0, min(member["maxHp"], new_hp))
+            actual_delta = member["hp"] - prev_hp
             # Sync into active combatant if present
             for comb in (play_state.get("combat") or {}).get("combatants") or []:
                 if comb.get("partyIndex") == member_idx:
                     comb["hp"] = member["hp"]
+            hp_events = self.rule_engine.apply_hp_rule_consequences(
+                play_state=play_state,
+                member=member,
+                hp_delta=actual_delta,
+                previous_hp=prev_hp,
+            )
+            if hp_events:
+                play_state["lastRuleEvents"] = hp_events
 
         elif action == "toggleCondition":
             member_idx = _parse_int(payload.get("memberIndex"), -1)
@@ -692,7 +793,17 @@ class CampaignPlayEngine:
                 p_idx = target["partyIndex"]
                 party = play_state.get("partyState") or []
                 if 0 <= p_idx < len(party):
-                    party[p_idx]["hp"] = target["hp"]
+                    member = party[p_idx]
+                    prev_hp = _parse_int(member.get("hp"), 0)
+                    member["hp"] = target["hp"]
+                    hp_events = self.rule_engine.apply_hp_rule_consequences(
+                        play_state=play_state,
+                        member=member,
+                        hp_delta=member["hp"] - prev_hp,
+                        previous_hp=prev_hp,
+                    )
+                    if hp_events:
+                        play_state["lastRuleEvents"] = hp_events
 
         elif action == "combatRemoveCombatant":
             comb_id = str(payload.get("combatantId") or "")
@@ -713,6 +824,121 @@ class CampaignPlayEngine:
 
         elif action == "updateNotes":
             play_state["sessionNotes"] = str(payload.get("notes") or "")
+
+        elif action == "toggleSpellSlot":
+            member_idx = _parse_int(
+                payload.get("memberIndex"), play_state.get("playerCharacterIndex", 0)
+            )
+            party = play_state.get("partyState") or []
+            if member_idx < 0 or member_idx >= len(party):
+                raise ValueError("Invalid memberIndex.")
+            member = party[member_idx]
+            slot_type = str(payload.get("slotType") or "standard").strip().lower()
+            delta = _parse_int(payload.get("delta"), 1)
+            if slot_type == "pact":
+                pact = member.get("pactSlots")
+                if not isinstance(pact, dict):
+                    raise ValueError("Character has no Pact Magic slots.")
+                pact["used"] = max(0, min(_parse_int(pact.get("max"), 0), _parse_int(pact.get("used"), 0) + delta))
+            else:
+                slot_level = str(_parse_int(payload.get("spellLevel"), 0))
+                slots = member.get("spellSlots") or {}
+                entry = slots.get(slot_level)
+                if not isinstance(entry, dict):
+                    raise ValueError(f"Character has no level-{slot_level} spell slots.")
+                entry["used"] = max(
+                    0, min(_parse_int(entry.get("max"), 0), _parse_int(entry.get("used"), 0) + delta)
+                )
+
+        elif action == "clearConcentration":
+            member_idx = _parse_int(
+                payload.get("memberIndex"), play_state.get("playerCharacterIndex", 0)
+            )
+            party = play_state.get("partyState") or []
+            if member_idx < 0 or member_idx >= len(party):
+                raise ValueError("Invalid memberIndex.")
+            party[member_idx]["concentration"] = None
+
+        elif action == "rollDeathSave":
+            member_idx = _parse_int(
+                payload.get("memberIndex"), play_state.get("playerCharacterIndex", 0)
+            )
+            party = play_state.get("partyState") or []
+            if member_idx < 0 or member_idx >= len(party):
+                raise ValueError("Invalid memberIndex.")
+            member = party[member_idx]
+            if _parse_int(member.get("hp"), 0) > 0:
+                raise ValueError("Death Saving Throws are only rolled when at 0 HP.")
+            roll_res = roll_dice_expression("1d20", advantage="normal", label="Death Saving Throw")
+            history = play_state.setdefault("diceHistory", [])
+            history.insert(0, roll_res)
+            del history[40:]
+            death_event = self.rule_engine.apply_death_save_roll(member, roll_res)
+            for comb in (play_state.get("combat") or {}).get("combatants") or []:
+                if comb.get("partyIndex") == member_idx:
+                    comb["hp"] = member["hp"]
+            play_state["lastRuleEvents"] = [death_event]
+            play_state.setdefault("messages", []).append(
+                {
+                    "id": uuid.uuid4().hex[:10],
+                    "role": "dm",
+                    "speaker": "Open5e Rule Engine",
+                    "content": death_event["summary"],
+                    "companionLines": [],
+                    "suggestedActions": [],
+                    "rollSummary": f"Death Saving Throw: 1d20 -> {roll_res['rolls']} = {roll_res['total']}",
+                    "ruleEvents": [death_event],
+                    "timestamp": _now_iso(),
+                }
+            )
+
+        elif action == "shortRest":
+            member_idx = _parse_int(
+                payload.get("memberIndex"), play_state.get("playerCharacterIndex", 0)
+            )
+            party = play_state.get("partyState") or []
+            if member_idx < 0 or member_idx >= len(party):
+                raise ValueError("Invalid memberIndex.")
+            pcs = campaign_data.get("playerCharacters") or []
+            pc = pcs[member_idx] if 0 <= member_idx < len(pcs) else {}
+            spend_hd = bool(payload.get("spendHitDie", True))
+            rest_event = self.rule_engine.apply_short_rest(
+                party[member_idx], pc, spend_hit_die=spend_hd
+            )
+            for comb in (play_state.get("combat") or {}).get("combatants") or []:
+                if comb.get("partyIndex") == member_idx:
+                    comb["hp"] = party[member_idx]["hp"]
+            play_state["lastRuleEvents"] = [rest_event]
+            play_state.setdefault("messages", []).append(
+                {
+                    "id": uuid.uuid4().hex[:10],
+                    "role": "dm",
+                    "speaker": "Open5e Rule Engine",
+                    "content": rest_event["summary"],
+                    "companionLines": [],
+                    "suggestedActions": [],
+                    "rollSummary": None,
+                    "ruleEvents": [rest_event],
+                    "timestamp": _now_iso(),
+                }
+            )
+
+        elif action == "longRest":
+            rest_event = self.rule_engine.apply_long_rest(play_state)
+            play_state["lastRuleEvents"] = [rest_event]
+            play_state.setdefault("messages", []).append(
+                {
+                    "id": uuid.uuid4().hex[:10],
+                    "role": "dm",
+                    "speaker": "Open5e Rule Engine",
+                    "content": rest_event["summary"],
+                    "companionLines": [],
+                    "suggestedActions": [],
+                    "rollSummary": None,
+                    "ruleEvents": [rest_event],
+                    "timestamp": _now_iso(),
+                }
+            )
 
         else:
             raise ValueError(f"Unsupported tabletop action '{action}'.")
@@ -792,6 +1018,7 @@ class CampaignPlayEngine:
         player_action: str | None,
         roll_result: str | None,
         is_opening: bool,
+        binding_rulings: str = "",
     ) -> DmTurnSchema:
         brief = _summarize_campaign_for_dm(campaign_data, play_state)
         player_name = play_state.get("playerCharacterName", "Hero")
@@ -807,7 +1034,9 @@ class CampaignPlayEngine:
                 f"TASK: Begin the adventure! Introduce the starting location, mood, and immediate "
                 f"hook from Step 0 of the campaign, addressing {player_name} in second person ('you'). "
                 f"Include brief opening reactions from 1-2 AI companions ({companions_str}) so the party "
-                f"feels alive, and offer 3 engaging suggestedActions for {player_name} to choose from."
+                f"feels alive, provide a vivid visual description of the opening scene in sceneImagePrompt "
+                f"(landscape fantasy painting, no text), and offer 3 engaging suggestedActions for "
+                f"{player_name} to choose from."
             )
         else:
             history = _format_recent_history(play_state.get("messages") or [])
@@ -818,19 +1047,51 @@ class CampaignPlayEngine:
                 f"TASK: Respond as the Dungeon Master. Narrate the outcome vividly in second person ('you'), "
                 f"respecting D&D 5e rules and any dice roll result provided. Have 1-2 AI companions "
                 f"({companions_str}) react or assist naturally without stealing the spotlight. "
+                f"Always populate sceneImagePrompt with a vivid 1-2 sentence visual description of the "
+                f"current situation unfolding right now (location, lighting, mood, characters/creatures, "
+                f"and action, no text or labels). "
                 f"If a new uncertain action requires a roll, populate requestedCheck. If damage or healing "
                 f"occurred, populate hpChanges with exact character/monster names. If combat starts with "
                 f"campaign monsters, list their exact names in triggerEncounterMonsters. Provide 3 concise "
                 f"suggestedActions for what {player_name} can do next."
             )
 
+        active_conditions: list[str] = []
+        for member in play_state.get("partyState") or []:
+            for cond in member.get("conditions") or []:
+                if isinstance(cond, str) and cond.strip() and cond not in active_conditions:
+                    active_conditions.append(cond.strip())
+
+        player_idx = play_state.get("playerCharacterIndex", 0)
+        pcs = campaign_data.get("playerCharacters") or []
+        player_pc = pcs[player_idx] if 0 <= player_idx < len(pcs) else {}
+        known_spells = [
+            str(s.get("name", "")).strip()
+            for s in (player_pc.get("spells") or [])
+            if isinstance(s, dict) and s.get("name")
+        ]
+
+        rules_context = ""
+        try:
+            rules_context = self.open5e_client.build_dm_rules_context(
+                action_text=player_action or "",
+                active_conditions=active_conditions,
+                known_spells=known_spells,
+            )
+        except Exception as exc:  # noqa: BLE001 - never block DM turn
+            logger.debug("Skipping Open5e DM rules context: %s", exc)
+
+        rules_block = f"\n{rules_context}\n" if rules_context else ""
+        rulings_block = f"\n{binding_rulings}\n" if binding_rulings else ""
+
         prompt = (
             f"{PLAY_DM_MARKER}\n"
             f"The human player controls ONLY {player_name}. You control the world, NPCs, monsters, "
             f"and the remaining party companions ({companions_str}).\n"
+            f"Adjudicate D&D 5e mechanics accurately according to the Open5e 5e SRD (https://open5e.com/).\n"
             f"Stay faithful to the campaign's lore, locations, NPCs, plot steps, and tone. "
             f"Return ONLY valid JSON matching the schema.\n\n"
-            f"{brief}\n\n"
+            f"{brief}{rules_block}{rulings_block}\n"
             f"{turn_directive}\n"
         )
 
@@ -847,7 +1108,15 @@ class CampaignPlayEngine:
         campaign_data: dict[str, Any],
         dm_turn: DmTurnSchema,
     ) -> None:
-        # Apply structured HP changes
+        # Store DM's requested check first so post-HP Concentration checks only fill if empty
+        if dm_turn.requestedCheck and dm_turn.requestedCheck.label.strip():
+            play_state["pendingCheck"] = dm_turn.requestedCheck.model_dump()
+        else:
+            play_state["pendingCheck"] = None
+
+        post_rule_events: list[dict[str, Any]] = []
+
+        # Apply structured HP changes & enforce 5e 0-HP / Concentration rules
         party = play_state.get("partyState") or []
         combat = play_state.get("combat") or {}
         combatants = combat.get("combatants") or []
@@ -857,10 +1126,19 @@ class CampaignPlayEngine:
                 continue
             for member in party:
                 if member["name"].lower() == target_lower:
-                    member["hp"] = max(0, min(member["maxHp"], member["hp"] + change.delta))
+                    prev_hp = _parse_int(member.get("hp"), 0)
+                    member["hp"] = max(0, min(member["maxHp"], prev_hp + change.delta))
                     for comb in combatants:
                         if comb.get("partyIndex") == member["index"]:
                             comb["hp"] = member["hp"]
+                    post_rule_events.extend(
+                        self.rule_engine.apply_hp_rule_consequences(
+                            play_state=play_state,
+                            member=member,
+                            hp_delta=change.delta,
+                            previous_hp=prev_hp,
+                        )
+                    )
                     break
             else:
                 for comb in combatants:
@@ -884,7 +1162,7 @@ class CampaignPlayEngine:
                 play_state["completedSteps"] = sorted(completed)
             play_state["currentStepIndex"] = dm_turn.advanceToStepIndex
 
-        # Auto-stage triggered encounter monsters if combat isn't already running with them
+        # Auto-stage triggered encounter monsters (campaign monsters first, else Open5e SRD lookup)
         if dm_turn.triggerEncounterMonsters:
             monsters_by_name = {
                 str(m.get("name", "")).strip().lower(): m
@@ -897,30 +1175,173 @@ class CampaignPlayEngine:
             }
             added_any = False
             for m_name in dm_turn.triggerEncounterMonsters:
-                matched = monsters_by_name.get(m_name.strip().lower())
-                if matched and m_name.strip().lower() not in existing_bases:
+                clean_m = m_name.strip().lower()
+                if not clean_m or clean_m in existing_bases:
+                    continue
+                matched = monsters_by_name.get(clean_m)
+                from_open5e = False
+                if matched is None:
+                    matched = self.rule_engine.lookup_monster(m_name)
+                    from_open5e = matched is not None
+                if matched is not None:
                     self._add_monster_to_combat(play_state, matched)
-                    existing_bases.add(m_name.strip().lower())
+                    existing_bases.add(clean_m)
                     added_any = True
+                    if from_open5e:
+                        st = matched.get("stats") or {}
+                        post_rule_events.append(
+                            {
+                                "type": "encounter",
+                                "outcome": "OPEN5E_MONSTER",
+                                "summary": (
+                                    f"Loaded {matched['name']} from Open5e 5e SRD "
+                                    f"(AC {st.get('AC')}, HP {st.get('HP')}, CR {st.get('CR', '?')})."
+                                ),
+                                "rule": "Open5e 5e Monster Stat Block",
+                                "sourceUrl": matched.get("open5eUrl", "https://open5e.com/monsters"),
+                            }
+                        )
             if added_any and not play_state["combat"].get("active"):
                 self._start_combat_and_roll_initiative(play_state)
 
-        # Store pending check if requested
-        if dm_turn.requestedCheck and dm_turn.requestedCheck.label.strip():
-            play_state["pendingCheck"] = dm_turn.requestedCheck.model_dump()
-        else:
-            play_state["pendingCheck"] = None
+        if post_rule_events:
+            play_state["lastRuleEvents"] = post_rule_events
+
+        scene_image = self._generate_turn_scene_image(
+            campaign_id=str(play_state.get("campaignId") or ""),
+            campaign_data=campaign_data,
+            play_state=play_state,
+            dm_turn=dm_turn,
+        )
+        if scene_image is not None:
+            play_state["currentSceneImage"] = scene_image
 
         dm_msg = {
             "id": uuid.uuid4().hex[:10],
             "role": "dm",
             "speaker": "Dungeon Master",
             "content": dm_turn.narration.strip(),
+            "sceneImage": scene_image,
             "companionLines": [c.model_dump() for c in dm_turn.companionActions],
             "suggestedActions": [s.strip() for s in dm_turn.suggestedActions if s.strip()][:4],
             "requestedCheck": play_state["pendingCheck"],
             "hpChanges": [h.model_dump() for h in dm_turn.hpChanges],
+            "ruleEvents": post_rule_events,
             "rollSummary": None,
             "timestamp": _now_iso(),
         }
         play_state.setdefault("messages", []).append(dm_msg)
+
+    def _build_turn_scene_image_prompt(
+        self,
+        campaign_data: dict[str, Any],
+        play_state: dict[str, Any],
+        dm_turn: DmTurnSchema,
+    ) -> tuple[str, str, str]:
+        """Build `(visual_prompt, world_context, caption)` for the current turn's situation illustration."""
+        steps = campaign_data.get("mainPlotSteps") or []
+        step_idx = _parse_int(play_state.get("currentStepIndex"), 0)
+        step_title = ""
+        if 0 <= step_idx < len(steps) and isinstance(steps[step_idx], dict):
+            step_title = str(steps[step_idx].get("title") or "").strip()
+
+        setting = _strip_html(campaign_data.get("setting", ""))
+        atmosphere = _strip_html(campaign_data.get("atmosphere", ""))
+        title = str(campaign_data.get("title") or "D&D Adventure").strip()
+
+        existing_dm_turns = sum(
+            1
+            for m in (play_state.get("messages") or [])
+            if isinstance(m, dict)
+            and m.get("role") == "dm"
+            and m.get("speaker") == "Dungeon Master"
+        )
+        turn_number = existing_dm_turns + 1
+        turn_label = "Opening Scene" if turn_number == 1 else f"Turn {turn_number}"
+        caption = f"{turn_label} — {step_title}" if step_title else turn_label
+
+        raw_prompt = (dm_turn.sceneImagePrompt or "").strip()
+        if not raw_prompt:
+            narration_clean = _strip_html(dm_turn.narration or "")
+            snippet = narration_clean[:260].rsplit(" ", 1)[0] if len(narration_clean) > 260 else narration_clean
+            parts = [p for p in (step_title, snippet) if p]
+            raw_prompt = (
+                "Cinematic fantasy tabletop illustration of "
+                + (": ".join(parts) if parts else f"an adventuring party in {title}")
+            )
+
+        context_bits = [
+            f"Campaign: {title}",
+            f"Setting: {setting}" if setting else "",
+            f"Atmosphere: {atmosphere}" if atmosphere else "",
+            f"Scene: {step_title}" if step_title else "",
+            "Detailed D&D 5e digital fantasy painting, dramatic lighting, no text or labels",
+        ]
+        context_str = ". ".join(bit for bit in context_bits if bit)
+        return raw_prompt, context_str, caption
+
+    def _generate_turn_scene_image(
+        self,
+        campaign_id: str,
+        campaign_data: dict[str, Any],
+        play_state: dict[str, Any],
+        dm_turn: DmTurnSchema,
+    ) -> dict[str, str] | None:
+        """Generate and locally store a situation illustration for the current DM turn."""
+        if self.image_client is None:
+            return None
+
+        scene_prompt, scene_context, caption = self._build_turn_scene_image_prompt(
+            campaign_data=campaign_data,
+            play_state=play_state,
+            dm_turn=dm_turn,
+        )
+        try:
+            generated = self.image_client.generate_images(
+                [
+                    {
+                        "prompt": scene_prompt,
+                        "context": scene_context,
+                        "aspectRatio": "landscape",
+                    }
+                ]
+            )
+        except Exception as exc:  # noqa: BLE001 - never break gameplay turn on image error
+            logger.warning("Failed to generate turn scene image for %s: %s", campaign_id, exc)
+            return None
+
+        raw_url = ""
+        if isinstance(generated, dict):
+            candidate = generated.get(scene_prompt)
+            if isinstance(candidate, str) and candidate.strip():
+                raw_url = candidate.strip()
+            else:
+                for val in generated.values():
+                    if isinstance(val, str) and val.strip():
+                        raw_url = val.strip()
+                        break
+
+        if not raw_url:
+            return None
+
+        dm_turn_num = (
+            sum(
+                1
+                for m in (play_state.get("messages") or [])
+                if isinstance(m, dict)
+                and m.get("role") == "dm"
+                and m.get("speaker") == "Dungeon Master"
+            )
+            + 1
+        )
+        final_url = localize_single_image_url(
+            raw_url=raw_url,
+            campaigns_dir=self.campaigns_dir,
+            campaign_id=campaign_id,
+            prefix=f"play_turn_{dm_turn_num}",
+        )
+        return {
+            "url": final_url,
+            "prompt": scene_prompt,
+            "caption": caption,
+        }

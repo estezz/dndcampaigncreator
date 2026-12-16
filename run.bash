@@ -11,7 +11,7 @@ pip install -r requirements.txt
 
 export PORT="${PORT:-8000}"
 export PYTHONPATH=./src
-export ENABLE_HTTPS="${ENABLE_HTTPS:-1}"
+export ENABLE_HTTPS="${ENABLE_HTTPS:-0}"
 
 if [ "$ENABLE_HTTPS" = "1" ] || [ "$ENABLE_HTTPS" = "true" ]; then
     export TLS_CERT_FILE="${TLS_CERT_FILE:-./certs/cert.pem}"

@@ -1,3 +1,32 @@
+// Attach rendered campaign ID to every /api/ request to enforce per-user ownership across tabs
+const RENDERED_CAMPAIGN_ID =
+    (document.body && document.body.dataset && document.body.dataset.campaignId) || "";
+if (RENDERED_CAMPAIGN_ID && typeof window.fetch === "function") {
+    const _nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (url.startsWith("/api/")) {
+            const nextInit = Object.assign({}, init || {});
+            const headers = new Headers(nextInit.headers || {});
+            if (!headers.has("X-Campaign-Id")) {
+                headers.set("X-Campaign-Id", RENDERED_CAMPAIGN_ID);
+            }
+            nextInit.headers = headers;
+            return _nativeFetch(input, nextInit);
+        }
+        return _nativeFetch(input, init);
+    };
+}
+
+// Adapt chrome cleanly when embedded inside the split-pane Story Pane iframe
+if (window.self !== window.top) {
+    document.body.classList.add("embedded-story-pane");
+    const playCampaignBtn = document.getElementById("play-campaign-button");
+    if (playCampaignBtn) {
+        playCampaignBtn.setAttribute("target", "_top");
+    }
+}
+
 document.getElementById("download-button").addEventListener('click', function () {
     // 1. Get the content of the target element
     const content = document.getElementById('content-to-download').innerHTML;
@@ -18,6 +47,98 @@ document.getElementById("download-button").addEventListener('click', function ()
 });
 
 const downloadPdfButton = document.getElementById("download-pdf-button");
+const pdfProgressOverlay = document.getElementById("pdf-progress-overlay");
+const pdfProgressCard = pdfProgressOverlay
+    ? pdfProgressOverlay.querySelector(".pdf-progress-card")
+    : null;
+const pdfProgressBarWrap = document.getElementById("pdf-progress-bar-wrap");
+const pdfProgressBarFill = document.getElementById("pdf-progress-bar-fill");
+const pdfProgressStageLabel = document.getElementById("pdf-progress-stage-label");
+const pdfProgressPercent = document.getElementById("pdf-progress-percent");
+const pdfProgressSteps = document.getElementById("pdf-progress-steps");
+const pdfProgressTip = document.getElementById("pdf-progress-tip");
+const pdfProgressErrorBox = document.getElementById("pdf-progress-error-box");
+const pdfProgressErrorText = document.getElementById("pdf-progress-error-text");
+const pdfProgressCloseBtn = document.getElementById("pdf-progress-close-btn");
+
+const PDF_PROGRESS_STAGES = [
+    { percent: 18, label: "Unrolling the Ancient Parchment…" },
+    { percent: 44, label: "Illuminating Maps & Portraits…" },
+    { percent: 72, label: "Inscribing Character Grimoires…" },
+    { percent: 92, label: "Sealing the Dragon's Wax…" }
+];
+
+const PDF_PROGRESS_TIPS = [
+    "Scribe's Note: Each hero's character sheet is bound onto its own printable page with checkable spell slots.",
+    "Scribe's Note: Regional maps and scene illustrations are embedded directly into your campaign tome.",
+    "Scribe's Note: Print double-sided for a classic adventure booklet, or hand out individual hero sheets at the table.",
+    "Scribe's Note: You can edit any section or image anytime and re-bind a fresh PDF."
+];
+
+let pdfProgressTimer = null;
+
+function stopCampaignPdfTimer() {
+    if (pdfProgressTimer !== null) {
+        window.clearInterval(pdfProgressTimer);
+        pdfProgressTimer = null;
+    }
+}
+
+function setCampaignPdfProgress(percent, stageIndex, customLabel) {
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (pdfProgressBarFill) {
+        pdfProgressBarFill.style.width = `${clamped}%`;
+    }
+    if (pdfProgressBarWrap) {
+        pdfProgressBarWrap.setAttribute("aria-valuenow", String(clamped));
+    }
+    if (pdfProgressPercent) {
+        pdfProgressPercent.textContent = `${clamped}%`;
+    }
+    if (pdfProgressStageLabel) {
+        const stage = PDF_PROGRESS_STAGES[Math.min(stageIndex, PDF_PROGRESS_STAGES.length - 1)];
+        pdfProgressStageLabel.textContent = customLabel || (stage ? stage.label : "Binding PDF…");
+    }
+    if (pdfProgressSteps) {
+        const items = pdfProgressSteps.querySelectorAll(".pdf-step-item");
+        items.forEach((item, idx) => {
+            const rune = item.querySelector(".pdf-step-rune");
+            if (clamped >= 100 || idx < stageIndex) {
+                item.classList.remove("is-active");
+                item.classList.add("is-done");
+                if (rune) {
+                    rune.textContent = "✓";
+                }
+            } else if (idx === stageIndex) {
+                item.classList.add("is-active");
+                item.classList.remove("is-done");
+                if (rune) {
+                    rune.textContent = "✦";
+                }
+            } else {
+                item.classList.remove("is-active", "is-done");
+                if (rune) {
+                    rune.textContent = "✧";
+                }
+            }
+        });
+    }
+}
+
+function hideCampaignPdfOverlay() {
+    stopCampaignPdfTimer();
+    if (pdfProgressOverlay) {
+        pdfProgressOverlay.style.display = "none";
+    }
+    if (pdfProgressCard) {
+        pdfProgressCard.classList.remove("is-complete");
+    }
+}
+
+if (pdfProgressCloseBtn) {
+    pdfProgressCloseBtn.addEventListener("click", hideCampaignPdfOverlay);
+}
+
 if (downloadPdfButton) {
     downloadPdfButton.addEventListener("click", async function () {
         if (downloadPdfButton.disabled) {
@@ -25,7 +146,48 @@ if (downloadPdfButton) {
         }
         const originalText = downloadPdfButton.textContent;
         downloadPdfButton.disabled = true;
-        downloadPdfButton.textContent = "Generating PDF...";
+        downloadPdfButton.textContent = "Binding Tome...";
+
+        if (pdfProgressOverlay) {
+            if (pdfProgressCard) {
+                pdfProgressCard.classList.remove("is-complete");
+            }
+            if (pdfProgressErrorBox) {
+                pdfProgressErrorBox.style.display = "none";
+            }
+            if (pdfProgressTip) {
+                pdfProgressTip.textContent = PDF_PROGRESS_TIPS[0];
+            }
+            setCampaignPdfProgress(8, 0);
+            pdfProgressOverlay.style.display = "flex";
+        }
+
+        let currentPercent = 8;
+        let stageIdx = 0;
+        let tipIdx = 0;
+        let tickCount = 0;
+        stopCampaignPdfTimer();
+        pdfProgressTimer = window.setInterval(() => {
+            tickCount += 1;
+            if (currentPercent < 94) {
+                const stepBoost = currentPercent < 40 ? 6 : currentPercent < 75 ? 4 : 1.5;
+                currentPercent = Math.min(94, currentPercent + stepBoost);
+                if (currentPercent >= 78) {
+                    stageIdx = 3;
+                } else if (currentPercent >= 50) {
+                    stageIdx = 2;
+                } else if (currentPercent >= 24) {
+                    stageIdx = 1;
+                } else {
+                    stageIdx = 0;
+                }
+                setCampaignPdfProgress(currentPercent, stageIdx);
+            }
+            if (tickCount % 6 === 0 && pdfProgressTip) {
+                tipIdx = (tipIdx + 1) % PDF_PROGRESS_TIPS.length;
+                pdfProgressTip.textContent = PDF_PROGRESS_TIPS[tipIdx];
+            }
+        }, 380);
 
         try {
             const response = await fetch("/api/campaign/download/pdf", {
@@ -43,16 +205,36 @@ if (downloadPdfButton) {
                 filename = match[1];
             }
 
+            stopCampaignPdfTimer();
+            if (pdfProgressCard) {
+                pdfProgressCard.classList.add("is-complete");
+            }
+            setCampaignPdfProgress(100, PDF_PROGRESS_STAGES.length, "Tome Sealed — Starting Download!");
+
+            const blobUrl = URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
+            link.href = blobUrl;
             link.download = filename;
             document.body.appendChild(link);
             link.click();
             link.remove();
-            URL.revokeObjectURL(link.href);
+            window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+            window.setTimeout(() => {
+                hideCampaignPdfOverlay();
+            }, 650);
         } catch (error) {
             console.error("Error downloading campaign PDF:", error);
-            window.alert(`Unable to download PDF: ${error.message}`);
+            stopCampaignPdfTimer();
+            if (pdfProgressOverlay && pdfProgressErrorBox && pdfProgressErrorText) {
+                pdfProgressErrorText.textContent = error.message || "Unable to generate PDF.";
+                pdfProgressErrorBox.style.display = "block";
+                if (pdfProgressStageLabel) {
+                    pdfProgressStageLabel.textContent = "The arcane binding failed.";
+                }
+            } else {
+                window.alert(`Unable to download PDF: ${error.message}`);
+            }
         } finally {
             downloadPdfButton.disabled = false;
             downloadPdfButton.textContent = originalText;
@@ -2528,3 +2710,510 @@ if (characterEditModal && characterEditForm) {
         }
     });
 }
+
+// Interactive AI Image Editor Modal (all campaign scenes, maps, items, NPCs, monsters & portraits)
+const editImageModal = document.getElementById("editImageModal");
+const editImageForm = document.getElementById("editImageForm");
+const editImageModalTitle = document.getElementById("editImageModalTitle");
+const editImageTargetType = document.getElementById("editImageTargetType");
+const editImageItemIndex = document.getElementById("editImageItemIndex");
+const editImageStepIndex = document.getElementById("editImageStepIndex");
+const editImageMediaIndex = document.getElementById("editImageMediaIndex");
+const editImageMode = document.getElementById("editImageMode");
+const editImagePreviewWrap = document.getElementById("editImagePreviewWrap");
+const editImagePreview = document.getElementById("editImagePreview");
+const editImageCurrentDesc = document.getElementById("editImageCurrentDesc");
+const editImageInstruction = document.getElementById("editImageInstruction");
+const editImageStrengthRow = document.getElementById("editImageStrengthRow");
+const editImageStrength = document.getElementById("editImageStrength");
+const editImageStrengthLabel = document.getElementById("editImageStrengthLabel");
+const editImageAspectRatio = document.getElementById("editImageAspectRatio");
+const closeEditImageModalBtn = document.getElementById("closeEditImageModal");
+const cancelEditImageBtn = document.getElementById("cancelEditImage");
+const submitEditImageBtn = document.getElementById("submitEditImage");
+const editImageError = document.getElementById("editImageError");
+const editImageStatus = document.getElementById("editImageStatus");
+const editImageModeTabs = editImageModal
+    ? editImageModal.querySelectorAll(".edit-image-mode-tab")
+    : [];
+
+let isSubmittingEditImage = false;
+
+function showEditImageError(message) {
+    editImageError.textContent = message;
+    editImageError.style.display = "block";
+}
+
+function clearEditImageError() {
+    editImageError.textContent = "";
+    editImageError.style.display = "none";
+}
+
+function updateEditImageStrengthLabel() {
+    if (!editImageStrength || !editImageStrengthLabel) {
+        return;
+    }
+    const val = Number.parseFloat(editImageStrength.value);
+    let tier = "Balanced";
+    if (val <= 0.45) {
+        tier = "Subtle";
+    } else if (val >= 0.8) {
+        tier = "Bold";
+    }
+    editImageStrengthLabel.textContent = `${tier} (${val.toFixed(2)})`;
+}
+
+function setEditImageMode(mode) {
+    const normalized = mode === "regenerate" ? "regenerate" : "edit";
+    editImageMode.value = normalized;
+    editImageModeTabs.forEach(function (tab) {
+        const active = tab.getAttribute("data-edit-image-mode") === normalized;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    if (editImageStrengthRow) {
+        editImageStrengthRow.style.display = normalized === "edit" ? "block" : "none";
+    }
+    submitEditImageBtn.textContent =
+        normalized === "regenerate" ? "Regenerate Image" : "Apply AI Edit";
+    editImageStatus.textContent =
+        normalized === "regenerate"
+            ? "Generating fresh image with AI..."
+            : "Editing image with AI...";
+    clearEditImageError();
+    if (editImageInstruction) {
+        editImageInstruction.focus();
+    }
+}
+
+function setEditImageSubmittingState(submitting) {
+    isSubmittingEditImage = submitting;
+    submitEditImageBtn.disabled = submitting;
+    cancelEditImageBtn.disabled = submitting;
+    closeEditImageModalBtn.disabled = submitting;
+    editImageModeTabs.forEach(function (tab) {
+        tab.disabled = submitting;
+    });
+    editImageStatus.style.display = submitting ? "block" : "none";
+}
+
+function openEditImageModal(btn) {
+    const targetType = btn.getAttribute("data-image-target") || "";
+    const label = btn.getAttribute("data-image-label") || "Campaign Image";
+    const currentUrl = btn.getAttribute("data-image-url") || "";
+    const currentDesc =
+        btn.getAttribute("data-image-description") ||
+        btn.getAttribute("data-image-prompt") ||
+        "";
+
+    editImageTargetType.value = targetType;
+    editImageItemIndex.value = btn.getAttribute("data-item-index") || "";
+    editImageStepIndex.value = btn.getAttribute("data-step-index") || "";
+    editImageMediaIndex.value = btn.getAttribute("data-media-index") || "";
+    editImageModalTitle.textContent = `Edit Image: ${label}`;
+    editImageInstruction.value = "";
+    if (editImageStrength) {
+        editImageStrength.value = "0.65";
+        updateEditImageStrengthLabel();
+    }
+    if (editImageAspectRatio) {
+        editImageAspectRatio.value = "auto";
+    }
+
+    if (currentUrl) {
+        editImagePreview.src = currentUrl;
+        editImagePreview.alt = label;
+        editImageCurrentDesc.textContent = currentDesc || "No visual description recorded yet.";
+        editImagePreviewWrap.style.display = "flex";
+    } else {
+        editImagePreview.removeAttribute("src");
+        editImagePreviewWrap.style.display = "none";
+    }
+
+    clearEditImageError();
+    setEditImageSubmittingState(false);
+    editImageModal.style.display = "block";
+    editImageModal.setAttribute("aria-hidden", "false");
+    setEditImageMode(currentUrl ? "edit" : "regenerate");
+}
+
+function closeEditImageModal(skipRestoreFocus) {
+    if (isSubmittingEditImage) {
+        return;
+    }
+    editImageModal.style.display = "none";
+    editImageModal.setAttribute("aria-hidden", "true");
+    clearEditImageError();
+    if (!skipRestoreFocus) {
+        restoreLastModalTrigger();
+    } else {
+        lastModalTrigger = null;
+    }
+}
+
+if (editImageModal && editImageForm) {
+    document.addEventListener("click", function (event) {
+        const imgBtn = event.target.closest(".edit-image-btn");
+        if (!imgBtn) {
+            return;
+        }
+        lastModalTrigger = imgBtn;
+        openEditImageModal(imgBtn);
+    });
+
+    editImageModeTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            if (!isSubmittingEditImage) {
+                setEditImageMode(tab.getAttribute("data-edit-image-mode"));
+            }
+        });
+    });
+
+    if (editImageStrength) {
+        editImageStrength.addEventListener("input", updateEditImageStrengthLabel);
+    }
+
+    closeEditImageModalBtn.addEventListener("click", function () { closeEditImageModal(false); });
+    cancelEditImageBtn.addEventListener("click", function () { closeEditImageModal(false); });
+
+    window.addEventListener("click", function (event) {
+        if (event.target === editImageModal) {
+            closeEditImageModal(false);
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && editImageModal.style.display === "block") {
+            closeEditImageModal(false);
+        }
+    });
+
+    editImageForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const instructionText = editImageInstruction.value.trim();
+        if (!instructionText) {
+            showEditImageError("Please describe how you want the AI to edit this image.");
+            editImageInstruction.focus();
+            return;
+        }
+
+        const targetType = editImageTargetType.value;
+        const rawItemIdx = editImageItemIndex.value;
+        const rawStepIdx = editImageStepIndex.value;
+        const rawMediaIdx = editImageMediaIndex.value;
+        const payload = {
+            targetType: targetType,
+            instruction: instructionText,
+            mode: editImageMode.value === "regenerate" ? "regenerate" : "edit",
+            strength: editImageStrength ? Number.parseFloat(editImageStrength.value) : 0.65,
+            aspectRatio: editImageAspectRatio ? editImageAspectRatio.value : "auto",
+            itemIndex: rawItemIdx === "" ? null : Number.parseInt(rawItemIdx, 10),
+            stepIndex: rawStepIdx === "" ? null : Number.parseInt(rawStepIdx, 10),
+            mediaIndex: rawMediaIdx === "" ? null : Number.parseInt(rawMediaIdx, 10)
+        };
+
+        clearEditImageError();
+        setEditImageSubmittingState(true);
+
+        try {
+            const response = await fetch("/api/campaign/image/edit", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(await parseApiErrorResponse(response));
+            }
+
+            const result = await response.json();
+            const sectionId = result.sectionId;
+            const targetSection = sectionId ? document.getElementById(sectionId) : null;
+            if (!targetSection) {
+                throw new Error(`Could not find section '${sectionId}' on page.`);
+            }
+
+            targetSection.outerHTML = result.sectionHtml;
+            setEditImageSubmittingState(false);
+            closeEditImageModal(true);
+
+            let focusEl = document.getElementById(sectionId);
+            if (targetType === "plotMedia" && payload.stepIndex !== null) {
+                focusEl =
+                    document.querySelector(
+                        `#mainplot .plot-media-card[data-step-index="${payload.stepIndex}"][data-media-index="${payload.mediaIndex}"]`
+                    ) ||
+                    document.querySelector(`#mainplot .plot-step[data-step-index="${payload.stepIndex}"]`) ||
+                    focusEl;
+            } else if (targetType === "playerCharacter" && payload.itemIndex !== null) {
+                const sheets = document.querySelectorAll("#player_characters .character-sheet");
+                focusEl = sheets[payload.itemIndex] || focusEl;
+            }
+            focusEditedTarget(focusEl, { block: "center" });
+        } catch (error) {
+            console.error("Error editing image with AI:", error);
+            showEditImageError(`Unable to edit image: ${error.message}`);
+        } finally {
+            if (isSubmittingEditImage) {
+                setEditImageSubmittingState(false);
+            }
+        }
+    });
+}
+
+// ============================================================
+// Open5e D&D 5e Rules & Reference Lookup Modal
+// ============================================================
+const rulesLookupBtn = document.getElementById("rules-lookup-button");
+const rulesLookupModal = document.getElementById("rulesLookupModal");
+const closeRulesLookupModalBtn = document.getElementById("closeRulesLookupModal");
+const rulesLookupForm = document.getElementById("rulesLookupForm");
+const rulesLookupQuery = document.getElementById("rulesLookupQuery");
+const rulesLookupCategory = document.getElementById("rulesLookupCategory");
+const rulesLookupSubmit = document.getElementById("rulesLookupSubmit");
+const rulesLookupStatus = document.getElementById("rulesLookupStatus");
+const rulesLookupError = document.getElementById("rulesLookupError");
+const rulesLookupResults = document.getElementById("rulesLookupResults");
+let rulesLookupLoadedOnce = false;
+
+function renderCampaignRulesResults(data) {
+    if (!rulesLookupResults || !rulesLookupStatus) {
+        return;
+    }
+    rulesLookupResults.textContent = "";
+    const items = (data && data.results) || [];
+    if (!items.length) {
+        rulesLookupStatus.textContent = "No matching D&D 5e entries found on Open5e.";
+        rulesLookupStatus.style.display = "block";
+        return;
+    }
+    rulesLookupStatus.textContent =
+        data.source === "open5e"
+            ? `Showing ${items.length} result(s) from Open5e (https://open5e.com/)`
+            : `Showing ${items.length} result(s) from offline 5e SRD fallback`;
+    rulesLookupStatus.style.display = "block";
+
+    items.forEach(function (item, idx) {
+        const card = document.createElement("details");
+        card.className = "rules-result-card";
+        if (idx === 0) {
+            card.open = true;
+        }
+
+        const summary = document.createElement("summary");
+        summary.className = "rules-result-summary";
+
+        const badge = document.createElement("span");
+        badge.className = "rules-result-badge";
+        badge.textContent = item.categoryLabel || item.category || "5e";
+
+        const title = document.createElement("span");
+        title.className = "rules-result-title";
+        title.textContent = item.name || "Untitled";
+
+        summary.appendChild(badge);
+        summary.appendChild(title);
+        card.appendChild(summary);
+
+        const body = document.createElement("div");
+        body.className = "rules-result-body";
+
+        if (item.summary) {
+            const meta = document.createElement("div");
+            meta.className = "rules-result-meta";
+            meta.textContent = item.summary;
+            body.appendChild(meta);
+        }
+
+        const details = item.details || {};
+        if (item.category === "spells") {
+            const extra = [];
+            if (details.components) {
+                extra.push(`Components: ${details.components}`);
+            }
+            if (details.duration) {
+                extra.push(`Duration: ${details.duration}`);
+            }
+            if (details.concentration) {
+                extra.push("Concentration");
+            }
+            if (details.ritual) {
+                extra.push("Ritual");
+            }
+            if (details.classes) {
+                extra.push(`Classes: ${details.classes}`);
+            }
+            if (extra.length) {
+                const subMeta = document.createElement("div");
+                subMeta.className = "rules-result-submeta";
+                subMeta.textContent = extra.join(" • ");
+                body.appendChild(subMeta);
+            }
+        }
+
+        if (item.description) {
+            const desc = document.createElement("div");
+            desc.className = "rules-result-desc";
+            desc.textContent = item.description;
+            body.appendChild(desc);
+        }
+
+        if (details.higherLevel) {
+            const higher = document.createElement("div");
+            higher.className = "rules-result-higher";
+            higher.textContent = `At Higher Levels: ${details.higherLevel}`;
+            body.appendChild(higher);
+        }
+
+        const footer = document.createElement("div");
+        footer.className = "rules-result-footer";
+        const docSpan = document.createElement("span");
+        docSpan.className = "rules-result-doc";
+        docSpan.textContent = item.document || "Open5e 5e SRD";
+        const link = document.createElement("a");
+        link.className = "rules-result-link";
+        link.href = item.url || "https://open5e.com/";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open on Open5e ↗";
+        footer.appendChild(docSpan);
+        footer.appendChild(link);
+
+        body.appendChild(footer);
+        card.appendChild(body);
+        rulesLookupResults.appendChild(card);
+    });
+}
+
+async function performCampaignRulesSearch(queryText, categoryValue) {
+    if (!rulesLookupStatus || !rulesLookupError || !rulesLookupResults) {
+        return;
+    }
+    rulesLookupError.style.display = "none";
+    rulesLookupError.textContent = "";
+    rulesLookupStatus.textContent = "Searching Open5e...";
+    rulesLookupStatus.style.display = "block";
+    if (rulesLookupSubmit) {
+        rulesLookupSubmit.disabled = true;
+    }
+    try {
+        const params = new URLSearchParams();
+        if ((queryText || "").trim()) {
+            params.set("q", queryText.trim());
+        }
+        params.set("category", (categoryValue || "all").trim());
+        params.set("limit", "10");
+        const response = await fetch(`/api/rules/open5e/search?${params.toString()}`, {
+            method: "GET",
+            headers: { Accept: "application/json" }
+        });
+        if (!response.ok) {
+            throw new Error(await parseApiErrorResponse(response));
+        }
+        const data = await response.json();
+        renderCampaignRulesResults(data);
+    } catch (error) {
+        rulesLookupStatus.style.display = "none";
+        rulesLookupError.textContent = `Unable to search Open5e: ${error.message}`;
+        rulesLookupError.style.display = "block";
+    } finally {
+        if (rulesLookupSubmit) {
+            rulesLookupSubmit.disabled = false;
+        }
+    }
+}
+
+function openRulesLookupModal() {
+    if (!rulesLookupModal) {
+        return;
+    }
+    rulesLookupModal.style.display = "block";
+    rulesLookupModal.setAttribute("aria-hidden", "false");
+    if (rulesLookupQuery) {
+        rulesLookupQuery.focus();
+    }
+    if (!rulesLookupLoadedOnce) {
+        rulesLookupLoadedOnce = true;
+        performCampaignRulesSearch("", "conditions");
+    }
+}
+
+function closeRulesLookupModal() {
+    if (!rulesLookupModal) {
+        return;
+    }
+    rulesLookupModal.style.display = "none";
+    rulesLookupModal.setAttribute("aria-hidden", "true");
+    restoreLastModalTrigger();
+}
+
+if (rulesLookupBtn && rulesLookupModal) {
+    rulesLookupBtn.addEventListener("click", function () {
+        lastModalTrigger = rulesLookupBtn;
+        openRulesLookupModal();
+    });
+
+    if (closeRulesLookupModalBtn) {
+        closeRulesLookupModalBtn.addEventListener("click", closeRulesLookupModal);
+    }
+
+    window.addEventListener("click", function (event) {
+        if (event.target === rulesLookupModal) {
+            closeRulesLookupModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && rulesLookupModal.style.display === "block") {
+            closeRulesLookupModal();
+        }
+    });
+
+    if (rulesLookupForm) {
+        rulesLookupForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            performCampaignRulesSearch(rulesLookupQuery.value, rulesLookupCategory.value);
+        });
+    }
+
+    document.querySelectorAll(".rules-quick-pill").forEach(function (pill) {
+        pill.addEventListener("click", function () {
+            const cat = pill.getAttribute("data-rules-cat") || "all";
+            const q = pill.getAttribute("data-rules-q") || "";
+            if (rulesLookupCategory) {
+                rulesLookupCategory.value = cat;
+            }
+            if (rulesLookupQuery) {
+                rulesLookupQuery.value = q;
+            }
+            performCampaignRulesSearch(q, cat);
+        });
+    });
+}
+
+// Interactive spell slot checkboxes on character sheets (always print blank/unfilled)
+document.addEventListener("click", function (event) {
+    const slotBox = event.target.closest(".pc-slot-box");
+    if (!slotBox) {
+        return;
+    }
+    const used = slotBox.classList.toggle("is-used");
+    slotBox.setAttribute("aria-checked", used ? "true" : "false");
+});
+
+document.addEventListener("keydown", function (event) {
+    if (event.key !== " " && event.key !== "Enter") {
+        return;
+    }
+    const slotBox = event.target.closest && event.target.closest(".pc-slot-box");
+    if (!slotBox) {
+        return;
+    }
+    event.preventDefault();
+    const used = slotBox.classList.toggle("is-used");
+    slotBox.setAttribute("aria-checked", used ? "true" : "false");
+});

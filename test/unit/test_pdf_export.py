@@ -100,6 +100,26 @@ class TestPdfGenerationAndEndpoints:
         assert 'id="download-pdf-button"' in rendered
         assert "Download as PDF" in rendered
         assert 'fetch("/api/campaign/download/pdf"' in rendered
+        assert 'id="pdf-progress-overlay"' in rendered
+        assert "Binding the Campaign Tome" in rendered
+        assert "Unrolling the Ancient Parchment" in rendered
+        assert "Sealing the Dragon's Wax" in rendered
+
+        # Exported PDF template must NOT render the interactive progress overlay
+        pdf_rendered = env.get_template("campaign_pdf_template.html").render(sample_campaign)
+        assert 'id="pdf-progress-overlay"' not in pdf_rendered
+
+    def test_workspace_includes_dnd_pdf_progress_screen(self):
+        web_dir = (Path(__file__).parent / ".." / ".." / "src" / "web").resolve()
+        index_html = (web_dir / "index.html").read_text(encoding="utf-8")
+        main_js = (web_dir / "main.js").read_text(encoding="utf-8")
+
+        assert 'id="pdf-progress-overlay"' in index_html
+        assert "Binding the Campaign Tome" in index_html
+        assert "Illuminating Maps &amp; Portraits" in index_html
+        assert "Inscribing Character Grimoires" in index_html
+        assert "downloadCampaignPdfWithProgress" in main_js
+        assert "storyPanePdfLink.addEventListener('click'" in main_js
 
     def test_api_download_active_and_saved_campaign_pdfs(self, monkeypatch, tmp_path, sample_campaign):
         monkeypatch.setenv("FLASK_DEBUG", "1")

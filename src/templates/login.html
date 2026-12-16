@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if mode == 'register' %}Create Account{% else %}Sign In{% endif %} — D&amp;D Campaign Creator</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/auth.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=MedievalSharp&display=swap" rel="stylesheet">
+</head>
+<body>
+    <main class="auth-shell">
+        <section class="auth-card" aria-labelledby="auth-heading">
+            <header class="auth-header">
+                <img class="auth-crest" src="/favicon.svg" alt="" width="52" height="52">
+                <h1 id="auth-heading">D&amp;D Campaign Creator</h1>
+                <p class="auth-subtitle">
+                    {% if mode == 'register' %}
+                    Forge your Dungeon Master account to keep your adventures private.
+                    {% else %}
+                    Sign in to enter your personal campaign vault.
+                    {% endif %}
+                </p>
+            </header>
+
+            <nav class="auth-tabs" aria-label="Account mode">
+                <a
+                    href="/login{% if next_url and next_url != '/' %}?next={{ next_url | urlencode }}{% endif %}"
+                    class="auth-tab {% if mode != 'register' %}is-active{% endif %}"
+                    {% if mode != 'register' %}aria-current="page"{% endif %}
+                >Sign In</a>
+                <a
+                    href="/register{% if next_url and next_url != '/' %}?next={{ next_url | urlencode }}{% endif %}"
+                    class="auth-tab {% if mode == 'register' %}is-active{% endif %}"
+                    {% if mode == 'register' %}aria-current="page"{% endif %}
+                >Create Account</a>
+            </nav>
+
+            {% if not has_users and mode != 'register' %}
+            <div class="auth-notice" role="status">
+                <strong>First time here?</strong> No Dungeon Master accounts exist yet.
+                <a href="/register{% if next_url and next_url != '/' %}?next={{ next_url | urlencode }}{% endif %}">Create the first account</a>
+                to get started{% if unowned_campaign_count > 0 %} and claim your {{ unowned_campaign_count }} existing saved campaign{{ 's' if unowned_campaign_count != 1 else '' }}{% endif %}.
+            </div>
+            {% endif %}
+
+            {% if mode == 'register' and unowned_campaign_count > 0 %}
+            <div class="auth-notice" role="status">
+                <strong>Existing Campaigns Found:</strong> Registering the first account will automatically move your
+                <strong>{{ unowned_campaign_count }}</strong> existing saved campaign{{ 's' if unowned_campaign_count != 1 else '' }}
+                into your personal library.
+            </div>
+            {% endif %}
+
+            {% if error %}
+            <div class="auth-error" role="alert">{{ error }}</div>
+            {% endif %}
+
+            <form
+                method="POST"
+                action="{{ '/register' if mode == 'register' else '/login' }}"
+                class="auth-form"
+            >
+                <input type="hidden" name="next" value="{{ next_url or '/' }}">
+
+                <div class="auth-field">
+                    <label for="username">Username</label>
+                    <input
+                        id="username"
+                        name="username"
+                        type="text"
+                        value="{{ username or '' }}"
+                        required
+                        minlength="3"
+                        maxlength="32"
+                        pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,31}"
+                        autocomplete="username"
+                        autofocus
+                        placeholder="e.g. dungeon_master"
+                    >
+                    {% if mode == 'register' %}
+                    <span class="auth-hint">3–32 characters: letters, numbers, '.', '_', or '-'.</span>
+                    {% endif %}
+                </div>
+
+                <div class="auth-field">
+                    <label for="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        required
+                        minlength="6"
+                        maxlength="128"
+                        autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"
+                        placeholder="Enter password"
+                    >
+                    {% if mode == 'register' %}
+                    <span class="auth-hint">At least 6 characters.</span>
+                    {% endif %}
+                </div>
+
+                {% if mode == 'register' %}
+                <div class="auth-field">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type="password"
+                        required
+                        minlength="6"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        placeholder="Re-enter password"
+                    >
+                </div>
+                {% endif %}
+
+                <button type="submit" class="auth-submit-btn">
+                    {% if mode == 'register' %}
+                    Create Account &amp; Enter Vault
+                    {% else %}
+                    Sign In
+                    {% endif %}
+                </button>
+            </form>
+
+            <footer class="auth-footer">
+                {% if mode == 'register' %}
+                Already have an account?
+                <a href="/login{% if next_url and next_url != '/' %}?next={{ next_url | urlencode }}{% endif %}">Sign in here</a>
+                {% else %}
+                New to the table?
+                <a href="/register{% if next_url and next_url != '/' %}?next={{ next_url | urlencode }}{% endif %}">Create an account</a>
+                {% endif %}
+            </footer>
+        </section>
+    </main>
+</body>
+</html>

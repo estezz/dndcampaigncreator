@@ -1,7 +1,10 @@
 <div id="start" class="section">
     <div class="section-header">
         <h2>2. Starting Point</h2>
-        <button type="button" class="edit-section-btn" data-section-id="start" data-section-label="2. Starting Point">Edit</button>
+        <div class="section-header-actions">
+            <button type="button" class="edit-image-btn" data-image-target="startingPoint" data-image-label="Starting Point Scene" data-image-url="{{ startingPointImage.url }}" data-image-prompt="{{ startingPointImage.prompt }}" data-image-description="{{ startingPointImage.description }}">&#10024; Edit Image</button>
+            <button type="button" class="edit-section-btn" data-section-id="start" data-section-label="2. Starting Point">Edit</button>
+        </div>
     </div>
     <img src="{{startingPointImage.url}}" alt="{{startingPointImage.description}}" class="center" />
     <p>{{startingPointImage.description}}</p>

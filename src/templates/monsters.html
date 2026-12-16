@@ -21,6 +21,9 @@
                 <h2>{{monster.description}}</h2>
                 {% if monster.image and monster.image.url %}
                 <img src="{{monster.image.url}}" alt="{{monster.name}}" class="center" width="80%" />
+                <div class="image-edit-bar">
+                    <button type="button" class="edit-image-btn" data-image-target="monster" data-item-index="{{ loop.index0 }}" data-image-label="{{ monster.name }}" data-image-url="{{ monster.image.url }}" data-image-prompt="{{ monster.image.prompt }}" data-image-description="{{ monster.image.description }}">&#10024; Edit Image</button>
+                </div>
                 {% endif %}
             </div>
 

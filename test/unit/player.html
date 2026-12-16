@@ -1,5 +1,8 @@
 
 
+
+
+
 <div id="player_characters" class="section">
     <div class="section-header">
         <h2>11. Player Character Sheets</h2>
@@ -27,6 +30,7 @@
                         <h3 class="pc-name">Elandor Sunwhisper</h3>
                         <div class="pc-title-actions">
                             <span class="pc-class-badge">Wizard &bull; Level 3</span>
+                            <button type="button" class="edit-image-btn" data-image-target="playerCharacter" data-item-index="0" data-image-label="Elandor Sunwhisper Portrait" data-image-url="https://example.com/images/elandor_wizard.png" data-image-prompt="High fantasy digital painting of a male high elf wizard, silver hair, blue robes, holding a staff with a blue crystal, library background, dramatic lighting" data-image-description="A portrait of Elandor holding a glowing staff.">&#10024; Edit Portrait</button>
                             <button type="button" class="edit-character-btn" data-character-index="0" data-character-name="Elandor Sunwhisper">Edit Character</button>
                         </div>
                     </div>
@@ -164,50 +168,6 @@
                     </section>
 
                     <section class="pc-section-card">
-                        <h4 class="pc-card-title">Spellcasting</h4>
-                        
-                        <table class="pc-table">
-                            <thead>
-                                <tr>
-                                    <th>Spell</th>
-                                    <th class="pc-col-num">Level</th>
-                                    <th class="pc-col-num">Bonus</th>
-                                    <th class="pc-col-num">Damage</th>
-                                    <th>Description</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                
-                                <tr>
-                                    <td class="pc-cell-strong">Magic Missile</td>
-                                    <td class="pc-col-num">1</td>
-                                    <td class="pc-col-num">&mdash;</td>
-                                    <td class="pc-col-num">10</td>
-                                    <td>You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range.</td>
-                                </tr>
-                                
-                                <tr>
-                                    <td class="pc-cell-strong">Burning Hands</td>
-                                    <td class="pc-col-num">1</td>
-                                    <td class="pc-col-num">&mdash;</td>
-                                    <td class="pc-col-num">11</td>
-                                    <td>As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips.</td>
-                                </tr>
-                                
-                                <tr>
-                                    <td class="pc-cell-strong">Misty Step</td>
-                                    <td class="pc-col-num">2</td>
-                                    <td class="pc-col-num">&mdash;</td>
-                                    <td class="pc-col-num">&mdash;</td>
-                                    <td>Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that you can see.</td>
-                                </tr>
-                                
-                            </tbody>
-                        </table>
-                        
-                    </section>
-
-                    <section class="pc-section-card">
                         <h4 class="pc-card-title">Equipment &amp; Currency</h4>
                         
                         <table class="pc-table">
@@ -258,6 +218,28 @@
                             </div>
                         </div>
                         
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
+                        <div class="pc-personality-grid">
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Personality Traits</span>
+                                <p>I use polysyllabic words that convey the impression of great erudition.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Ideals</span>
+                                <p>Knowledge. The path to power and self-improvement is through knowledge.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Bonds</span>
+                                <p>I&#39;ve been searching my whole life for the answer to a specific question.</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Flaws</span>
+                                <p>I speak without thinking and invariably insult others.</p>
+                            </div>
+                        </div>
                     </section>
                 </div>
 
@@ -349,30 +331,108 @@
                             </div>
                         </dl>
                     </section>
-
-                    <section class="pc-section-card">
-                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
-                        <div class="pc-personality-grid">
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Personality Traits</span>
-                                <p>I use polysyllabic words that convey the impression of great erudition.</p>
-                            </div>
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Ideals</span>
-                                <p>Knowledge. The path to power and self-improvement is through knowledge.</p>
-                            </div>
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Bonds</span>
-                                <p>I&#39;ve been searching my whole life for the answer to a specific question.</p>
-                            </div>
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Flaws</span>
-                                <p>I speak without thinking and invariably insult others.</p>
-                            </div>
-                        </div>
-                    </section>
                 </div>
             </div>
+
+            
+            
+            
+            
+            <section class="pc-section-card pc-spellcasting-card" aria-label="Spellcasting">
+                <div class="pc-spellcasting-header">
+                    <h4 class="pc-card-title">Spellcasting</h4>
+                    <div class="pc-spellcasting-summary">
+                        <span class="pc-spell-summary-pill">3 Total</span>
+                        
+                        
+                        <span class="pc-spell-summary-pill">Leveled: 3</span>
+                        
+                        
+                    </div>
+                </div>
+
+                <div class="pc-spell-slots-bar" aria-label="Spell Slots">
+            <span class="pc-slots-heading">Spell Slots</span>
+            <div class="pc-slots-groups"><div class="pc-slot-group" data-slot-level="1">
+                    <span class="pc-slot-lvl">1st</span>
+                    <span class="pc-slot-boxes" aria-label="4 level 1 spell slots"><span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span><span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span><span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span><span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span></span>
+                </div><div class="pc-slot-group" data-slot-level="2">
+                    <span class="pc-slot-lvl">2nd</span>
+                    <span class="pc-slot-boxes" aria-label="2 level 2 spell slots"><span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span><span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span></span>
+                </div></div>
+        </div>
+
+                <div class="pc-spell-groups">
+                    
+                    <div class="pc-spell-group">
+                        <div class="pc-spell-group-header">
+                            <span class="pc-spell-group-title">1st-Level Spells</span>
+                            <span class="pc-spell-group-count">2</span>
+                        </div>
+                        <div class="pc-spells-grid">
+                            
+                            <div class="pc-spell-card">
+                                <div class="pc-spell-card-header">
+                                    <span class="pc-spell-name">Burning Hands</span>
+                                    <div class="pc-spell-badges">
+                                        <span class="pc-spell-badge pc-spell-badge-lvl">Lvl 1</span>
+                                        
+                                        
+                                        <span class="pc-spell-badge pc-spell-badge-dmg">Dmg 11</span>
+                                        
+                                    </div>
+                                </div>
+                                
+                                <p class="pc-spell-desc">As you hold your hands with thumbs touching and fingers spread, a thin sheet of flames shoots forth from your outstretched fingertips.</p>
+                                
+                            </div>
+                            
+                            <div class="pc-spell-card">
+                                <div class="pc-spell-card-header">
+                                    <span class="pc-spell-name">Magic Missile</span>
+                                    <div class="pc-spell-badges">
+                                        <span class="pc-spell-badge pc-spell-badge-lvl">Lvl 1</span>
+                                        
+                                        
+                                        <span class="pc-spell-badge pc-spell-badge-dmg">Dmg 10</span>
+                                        
+                                    </div>
+                                </div>
+                                
+                                <p class="pc-spell-desc">You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range.</p>
+                                
+                            </div>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="pc-spell-group">
+                        <div class="pc-spell-group-header">
+                            <span class="pc-spell-group-title">2nd-Level Spells</span>
+                            <span class="pc-spell-group-count">1</span>
+                        </div>
+                        <div class="pc-spells-grid">
+                            
+                            <div class="pc-spell-card">
+                                <div class="pc-spell-card-header">
+                                    <span class="pc-spell-name">Misty Step</span>
+                                    <div class="pc-spell-badges">
+                                        <span class="pc-spell-badge pc-spell-badge-lvl">Lvl 2</span>
+                                        
+                                        
+                                    </div>
+                                </div>
+                                
+                                <p class="pc-spell-desc">Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that you can see.</p>
+                                
+                            </div>
+                            
+                        </div>
+                    </div>
+                    
+                </div>
+            </section>
+            
         </article>
         
     </div>

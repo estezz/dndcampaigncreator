@@ -1,0 +1,5092 @@
+{
+  "edition": "D&D 5e",
+  "source": "D&D Spell Lists Version 1.0 (5e Player's Handbook)",
+  "classes": {
+    "Bard": [
+      {
+        "name": "Blade Ward",
+        "level": 0,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dancing Lights",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Friends",
+        "level": 0,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Light",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mage Hand",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mending",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Message",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Minor Illusion",
+        "level": 0,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Prestidigitation",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "True Strike",
+        "level": 0,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Vicious Mockery",
+        "level": 0,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Animal Friendship",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Bane",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Charm Person",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Comprehend Languages",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Cure Wounds",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Disguise Self",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Dissonant Whispers",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Faerie Fire",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Feather Fall",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Healing Word",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Heroism",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Identify",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Illusory Script",
+        "level": 1,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Longstrider",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Silent Image",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Sleep",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Animals",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Tasha's Hideous Laughter",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Thunderwave",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Unseen Servant",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": true
+      },
+      {
+        "name": "Animal Messenger",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": true
+      },
+      {
+        "name": "Blindness/Deafness",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Calm Emotions",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Cloud of Daggers",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Crown of Madness",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Detect Thoughts",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Enhance Ability",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Enthrall",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Heat Metal",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hold Person",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Invisibility",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Knock",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Lesser Restoration",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Animals or Plants",
+        "level": 2,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Locate Object",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Magic Mouth",
+        "level": 2,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Phantasmal Force",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "See Invisibility",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Shatter",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Silence",
+        "level": 2,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Suggestion",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Zone of Truth",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Bestow Curse",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Clairvoyance",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Fear",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Feign Death",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": true
+      },
+      {
+        "name": "Glyph of Warding",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hypnotic Pattern",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Leomund's Tiny Hut",
+        "level": 3,
+        "school": "evocation",
+        "ritual": true
+      },
+      {
+        "name": "Major Image",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Nondetection",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Plant Growth",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Sending",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Dead",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Plants",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stinking Cloud",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Tongues",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Compulsion",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Confusion",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Dimension Door",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Freedom of Movement",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Greater Invisibility",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Hallucinatory Terrain",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Locate Creature",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Polymorph",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Animate Objects",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Awaken",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Person",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Dream",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Geas",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Greater Restoration",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hold Monster",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Legend Lore",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Mass Cure Wounds",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mislead",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Modify Memory",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Planar Binding",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Raise Dead",
+        "level": 5,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Scrying",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Seeming",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Teleportation Circle",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Eyebite",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Find the Path",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Guards and Wards",
+        "level": 6,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mass Suggestion",
+        "level": 6,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Otto's Irresistible Dance",
+        "level": 6,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Programmed Illusion",
+        "level": 6,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "True Seeing",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Etherealness",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Forcecage",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mirage Arcane",
+        "level": 7,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Mordenkainen's Magnificent Mansion",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mordenkainen's Sword",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Project Image",
+        "level": 7,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Regenerate",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Resurrection",
+        "level": 7,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Symbol",
+        "level": 7,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Teleport",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Monster",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Feeblemind",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Glibness",
+        "level": 8,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Mind Blank",
+        "level": 8,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Stun",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Foresight",
+        "level": 9,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Heal",
+        "level": 9,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Kill",
+        "level": 9,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "True Polymorph",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      }
+    ],
+    "Cleric": [
+      {
+        "name": "Guidance",
+        "level": 0,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Light",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mending",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Resistance",
+        "level": 0,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Sacred Flame",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Spare the Dying",
+        "level": 0,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Thaumaturgy",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Bane",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Bless",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Command",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Create or Destroy Water",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Cure Wounds",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Evil and Good",
+        "level": 1,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Detect Poison and Disease",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Guiding Bolt",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Healing Word",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Inflict Wounds",
+        "level": 1,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Evil and Good",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Purify Food and Drink",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Sanctuary",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Shield of Faith",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Aid",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Augury",
+        "level": 2,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Blindness/Deafness",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Calm Emotions",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Continual Flame",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Enhance Ability",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Find Traps",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Gentle Repose",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": true
+      },
+      {
+        "name": "Hold Person",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Lesser Restoration",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Object",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Prayer of Healing",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Poison",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Silence",
+        "level": 2,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Spiritual Weapon",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Warding Bond",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Zone of Truth",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Animate Dead",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Beacon of Hope",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Bestow Curse",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Clairvoyance",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Create Food and Water",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Daylight",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Feign Death",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": true
+      },
+      {
+        "name": "Glyph of Warding",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Magic Circle",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mass Healing Word",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Meld into Stone",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Protection from Energy",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Remove Curse",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Revivify",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Sending",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Dead",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Spirit Guardians",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Tongues",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Water Walk",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Banishment",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Control Water",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Death Ward",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Divination",
+        "level": 4,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Freedom of Movement",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Guardian of Faith",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Creature",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Stone Shape",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Commune",
+        "level": 5,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Contagion",
+        "level": 5,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Evil and Good",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Flame Strike",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Geas",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Greater Restoration",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hallow",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Insect Plague",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Legend Lore",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Mass Cure Wounds",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Planar Binding",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Raise Dead",
+        "level": 5,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Scrying",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Blade Barrier",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Create Undead",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Find the Path",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Forbiddance",
+        "level": 6,
+        "school": "abjuration",
+        "ritual": true
+      },
+      {
+        "name": "Harm",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Heal",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Heroes' Feast",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Planar Ally",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "True Seeing",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Word of Recall",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Celestial",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Divine Word",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Etherealness",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Fire Storm",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Plane Shift",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Regenerate",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Resurrection",
+        "level": 7,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Symbol",
+        "level": 7,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Antimagic Field",
+        "level": 8,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Control Weather",
+        "level": 8,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Earthquake",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Holy Aura",
+        "level": 8,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Astral Projection",
+        "level": 9,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Gate",
+        "level": 9,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mass Heal",
+        "level": 9,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "True Resurrection",
+        "level": 9,
+        "school": "necromancy",
+        "ritual": false
+      }
+    ],
+    "Druid": [
+      {
+        "name": "Druidcraft",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Guidance",
+        "level": 0,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Mending",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Poison Spray",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Produce Flame",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Resistance",
+        "level": 0,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Shillelagh",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Thorn Whip",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Animal Friendship",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Charm Person",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Create or Destroy Water",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Cure Wounds",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Detect Poison and Disease",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Entangle",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Faerie Fire",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Fog Cloud",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Goodberry",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Healing Word",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Jump",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Longstrider",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Purify Food and Drink",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Speak with Animals",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Thunderwave",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Animal Messenger",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": true
+      },
+      {
+        "name": "Barkskin",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Beast Sense",
+        "level": 2,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Darkvision",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Enhance Ability",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Find Traps",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Flame Blade",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Flaming Sphere",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Gust of Wind",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Heat Metal",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hold Person",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Lesser Restoration",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Animals or Plants",
+        "level": 2,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Locate Object",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Moonbeam",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Pass without Trace",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Poison",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Spike Growth",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Call Lightning",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Animals",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Daylight",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Feign Death",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": true
+      },
+      {
+        "name": "Meld into Stone",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Plant Growth",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Energy",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Sleet Storm",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Plants",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Water Breathing",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Water Walk",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Wind Wall",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Blight",
+        "level": 4,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Confusion",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Minor Elementals",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Woodland Beings",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Control Water",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Beast",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Freedom of Movement",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Giant Insect",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Grasping Vine",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hallucinatory Terrain",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Ice Storm",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Locate Creature",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Polymorph",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stone Shape",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stoneskin",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Fire",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Antilife Shell",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Awaken",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Commune with Nature",
+        "level": 5,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Conjure Elemental",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Contagion",
+        "level": 5,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Geas",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Greater Restoration",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Insect Plague",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mass Cure Wounds",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Planar Binding",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Reincarnate",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Scrying",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Tree Stride",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Stone",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Fey",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Find the Path",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Heal",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Heroes' Feast",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Move Earth",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Sunbeam",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Transport via Plants",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Thorns",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wind Walk",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Fire Storm",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mirage Arcane",
+        "level": 7,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Plane Shift",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Regenerate",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Reverse Gravity",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Animal Shapes",
+        "level": 8,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Antipathy/Sympathy",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Control Weather",
+        "level": 8,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Earthquake",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Feeblemind",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Sunburst",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Tsunami",
+        "level": 8,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Foresight",
+        "level": 9,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Shapechange",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Storm of Vengeance",
+        "level": 9,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "True Resurrection",
+        "level": 9,
+        "school": "necromancy",
+        "ritual": false
+      }
+    ],
+    "Paladin": [
+      {
+        "name": "Bless",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Command",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Compelled Duel",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Cure Wounds",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Evil and Good",
+        "level": 1,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Detect Poison and Disease",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Divine Favor",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Heroism",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Evil and Good",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Purify Food and Drink",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Searing Smite",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Shield of Faith",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Thunderous Smite",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Wrathful Smite",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Aid",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Branding Smite",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Find Steed",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Lesser Restoration",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Object",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Magic Weapon",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Poison",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Zone of Truth",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Aura of Vitality",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Blinding Smite",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Create Food and Water",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Crusader's Mantle",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Daylight",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Elemental Weapon",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Magic Circle",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Remove Curse",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Revivify",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Aura of Life",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Aura of Purity",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Banishment",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Death Ward",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Creature",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Staggering Smite",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Banishing Smite",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Circle of Power",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Destructive Wave",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Evil and Good",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Geas",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Raise Dead",
+        "level": 5,
+        "school": "necromancy",
+        "ritual": false
+      }
+    ],
+    "Ranger": [
+      {
+        "name": "Alarm",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": true
+      },
+      {
+        "name": "Animal Friendship",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Cure Wounds",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Detect Poison and Disease",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Ensnaring Strike",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Fog Cloud",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Goodberry",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hail of Thorns",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hunter's Mark",
+        "level": 1,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Jump",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Longstrider",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Animals",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Animal Messenger",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": true
+      },
+      {
+        "name": "Barkskin",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Beast Sense",
+        "level": 2,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Cordon of Arrows",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Darkvision",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Find Traps",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Lesser Restoration",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Animals or Plants",
+        "level": 2,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Locate Object",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Pass without Trace",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Poison",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Silence",
+        "level": 2,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Spike Growth",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Animals",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Barrage",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Daylight",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Lightning Arrow",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Nondetection",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Plant Growth",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Energy",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Speak with Plants",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Water Breathing",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Water Walk",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Wind Wall",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Woodland Beings",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Freedom of Movement",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Grasping Vine",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Creature",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Stoneskin",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Commune with Nature",
+        "level": 5,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Conjure Volley",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Swift Quiver",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Tree Stride",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      }
+    ],
+    "Sorcerer": [
+      {
+        "name": "Acid Splash",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blade Ward",
+        "level": 0,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Chill Touch",
+        "level": 0,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Dancing Lights",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Fire Bolt",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Friends",
+        "level": 0,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Light",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mage Hand",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mending",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Message",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Minor Illusion",
+        "level": 0,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Poison Spray",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Prestidigitation",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Ray of Frost",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Shocking Grasp",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "True Strike",
+        "level": 0,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Burning Hands",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Charm Person",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Chromatic Orb",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Color Spray",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Comprehend Languages",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Disguise Self",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Expeditious Retreat",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "False Life",
+        "level": 1,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Feather Fall",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Fog Cloud",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Jump",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Mage Armor",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Magic Missile",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Ray of Sickness",
+        "level": 1,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Shield",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Silent Image",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Sleep",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Thunderwave",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Witch Bolt",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Alter Self",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Blindness/Deafness",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Blur",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Cloud of Daggers",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Crown of Madness",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Darkness",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Darkvision",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Thoughts",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Enhance Ability",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Enlarge/Reduce",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Gust of Wind",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Hold Person",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Invisibility",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Knock",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Levitate",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Mirror Image",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Misty Step",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Phantasmal Force",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Scorching Ray",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "See Invisibility",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Shatter",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Spider Climb",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Suggestion",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Web",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blink",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Clairvoyance",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Counterspell",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Daylight",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Fear",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Fireball",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Fly",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Gaseous Form",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Haste",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hypnotic Pattern",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Lightning Bolt",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Major Image",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Energy",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Sleet Storm",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Slow",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stinking Cloud",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Tongues",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Water Breathing",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Water Walk",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Banishment",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blight",
+        "level": 4,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Confusion",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Dimension Door",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Beast",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Greater Invisibility",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Ice Storm",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Polymorph",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stoneskin",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Fire",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Animate Objects",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Cloudkill",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Cone of Cold",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Creation",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Person",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Hold Monster",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Insect Plague",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Seeming",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Telekinesis",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Teleportation Circle",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Stone",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Arcane Gate",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Chain Lightning",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Circle of Death",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Disintegrate",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Eyebite",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Globe of Invulnerability",
+        "level": 6,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mass Suggestion",
+        "level": 6,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Move Earth",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Sunbeam",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "True Seeing",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Delayed Blast Fireball",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Etherealness",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Finger of Death",
+        "level": 7,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Fire Storm",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Plane Shift",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Prismatic Spray",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Reverse Gravity",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Teleport",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Monster",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Earthquake",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Incendiary Cloud",
+        "level": 8,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Stun",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Sunburst",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Gate",
+        "level": 9,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Meteor Swarm",
+        "level": 9,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Kill",
+        "level": 9,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Time Stop",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Wish",
+        "level": 9,
+        "school": "conjuration",
+        "ritual": false
+      }
+    ],
+    "Warlock": [
+      {
+        "name": "Blade Ward",
+        "level": 0,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Chill Touch",
+        "level": 0,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Eldritch Blast",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Friends",
+        "level": 0,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Mage Hand",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Minor Illusion",
+        "level": 0,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Poison Spray",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Prestidigitation",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "True Strike",
+        "level": 0,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Armor of Agathys",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Arms of Hadar",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Charm Person",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Comprehend Languages",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Expeditious Retreat",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hellish Rebuke",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Hex",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Illusory Script",
+        "level": 1,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Protection from Evil and Good",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Unseen Servant",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": true
+      },
+      {
+        "name": "Witch Bolt",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Cloud of Daggers",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Crown of Madness",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Darkness",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Enthrall",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Hold Person",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Invisibility",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Mirror Image",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Misty Step",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Ray of Enfeeblement",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Shatter",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Spider Climb",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Suggestion",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Counterspell",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Fear",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Fly",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Gaseous Form",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hunger of Hadar",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hypnotic Pattern",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Magic Circle",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Major Image",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Remove Curse",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Tongues",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Vampiric Touch",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Banishment",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blight",
+        "level": 4,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Dimension Door",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Hallucinatory Terrain",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Contact Other Plane",
+        "level": 5,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Dream",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Hold Monster",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Scrying",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Arcane Gate",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Circle of Death",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Fey",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Create Undead",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Eyebite",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Flesh to Stone",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Mass Suggestion",
+        "level": 6,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "True Seeing",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Etherealness",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Finger of Death",
+        "level": 7,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Forcecage",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Plane Shift",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Demiplane",
+        "level": 8,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Monster",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Feeblemind",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Glibness",
+        "level": 8,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Stun",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Astral Projection",
+        "level": 9,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Foresight",
+        "level": 9,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Imprisonment",
+        "level": 9,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Kill",
+        "level": 9,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "True Polymorph",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      }
+    ],
+    "Wizard": [
+      {
+        "name": "Acid Splash",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blade Ward",
+        "level": 0,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Chill Touch",
+        "level": 0,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Dancing Lights",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Fire Bolt",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Friends",
+        "level": 0,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Light",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mage Hand",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mending",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Message",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Minor Illusion",
+        "level": 0,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Poison Spray",
+        "level": 0,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Prestidigitation",
+        "level": 0,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Ray of Frost",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Shocking Grasp",
+        "level": 0,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "True Strike",
+        "level": 0,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Alarm",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": true
+      },
+      {
+        "name": "Burning Hands",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Charm Person",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Chromatic Orb",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Color Spray",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Comprehend Languages",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Detect Magic",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Disguise Self",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Expeditious Retreat",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "False Life",
+        "level": 1,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Feather Fall",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Find Familiar",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": true
+      },
+      {
+        "name": "Fog Cloud",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Grease",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Identify",
+        "level": 1,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Illusory Script",
+        "level": 1,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Jump",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Longstrider",
+        "level": 1,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Mage Armor",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Magic Missile",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Protection from Evil and Good",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Ray of Sickness",
+        "level": 1,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Shield",
+        "level": 1,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Silent Image",
+        "level": 1,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Sleep",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Tasha's Hideous Laughter",
+        "level": 1,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Tenser's Floating Disk",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": true
+      },
+      {
+        "name": "Thunderwave",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Unseen Servant",
+        "level": 1,
+        "school": "conjuration",
+        "ritual": true
+      },
+      {
+        "name": "Witch Bolt",
+        "level": 1,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Alter Self",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Arcane Lock",
+        "level": 2,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blindness/Deafness",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Blur",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Cloud of Daggers",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Continual Flame",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Crown of Madness",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Darkness",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Darkvision",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Detect Thoughts",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Enlarge/Reduce",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Flaming Sphere",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Gentle Repose",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": true
+      },
+      {
+        "name": "Gust of Wind",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Hold Person",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Invisibility",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Knock",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Levitate",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Locate Object",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Magic Mouth",
+        "level": 2,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Magic Weapon",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Melf's Acid Arrow",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mirror Image",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Misty Step",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Nystul's Magic Aura",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Phantasmal Force",
+        "level": 2,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Ray of Enfeeblement",
+        "level": 2,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Rope Trick",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Scorching Ray",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "See Invisibility",
+        "level": 2,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Shatter",
+        "level": 2,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Spider Climb",
+        "level": 2,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Suggestion",
+        "level": 2,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Web",
+        "level": 2,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Animate Dead",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Bestow Curse",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Blink",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Clairvoyance",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Counterspell",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dispel Magic",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Fear",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Feign Death",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": true
+      },
+      {
+        "name": "Fireball",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Fly",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Gaseous Form",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Glyph of Warding",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Haste",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Hypnotic Pattern",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Leomund's Tiny Hut",
+        "level": 3,
+        "school": "evocation",
+        "ritual": true
+      },
+      {
+        "name": "Lightning Bolt",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Magic Circle",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Major Image",
+        "level": 3,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Nondetection",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Phantom Steed",
+        "level": 3,
+        "school": "illusion",
+        "ritual": true
+      },
+      {
+        "name": "Protection from Energy",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Remove Curse",
+        "level": 3,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Sending",
+        "level": 3,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Sleet Storm",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Slow",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stinking Cloud",
+        "level": 3,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Tongues",
+        "level": 3,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Vampiric Touch",
+        "level": 3,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Water Breathing",
+        "level": 3,
+        "school": "transmutation",
+        "ritual": true
+      },
+      {
+        "name": "Arcane Eye",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Banishment",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Blight",
+        "level": 4,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Confusion",
+        "level": 4,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Minor Elementals",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Control Water",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Dimension Door",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Evard's Black Tentacles",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Fabricate",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Fire Shield",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Greater Invisibility",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Hallucinatory Terrain",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Ice Storm",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Leomund's Secret Chest",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Locate Creature",
+        "level": 4,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Mordenkainen's Faithful Hound",
+        "level": 4,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mordenkainen's Private Sanctum",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Otiluke's Resilient Sphere",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Phantasmal Killer",
+        "level": 4,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Polymorph",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stone Shape",
+        "level": 4,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Stoneskin",
+        "level": 4,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Fire",
+        "level": 4,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Animate Objects",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Bigby's Hand",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Cloudkill",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Cone of Cold",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Conjure Elemental",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Contact Other Plane",
+        "level": 5,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Creation",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Person",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Dream",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Geas",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Hold Monster",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Legend Lore",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Mislead",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Modify Memory",
+        "level": 5,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Passwall",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Planar Binding",
+        "level": 5,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Rary's Telepathic Bond",
+        "level": 5,
+        "school": "divination",
+        "ritual": true
+      },
+      {
+        "name": "Scrying",
+        "level": 5,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Seeming",
+        "level": 5,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Telekinesis",
+        "level": 5,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Teleportation Circle",
+        "level": 5,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Force",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Stone",
+        "level": 5,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Arcane Gate",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Chain Lightning",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Circle of Death",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Contingency",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Create Undead",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Disintegrate",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Drawmij's Instant Summons",
+        "level": 6,
+        "school": "conjuration",
+        "ritual": true
+      },
+      {
+        "name": "Eyebite",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Flesh to Stone",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Globe of Invulnerability",
+        "level": 6,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Guards and Wards",
+        "level": 6,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Magic Jar",
+        "level": 6,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Mass Suggestion",
+        "level": 6,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Move Earth",
+        "level": 6,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Otiluke's Freezing Sphere",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Otto's Irresistible Dance",
+        "level": 6,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Programmed Illusion",
+        "level": 6,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Sunbeam",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "True Seeing",
+        "level": 6,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Wall of Ice",
+        "level": 6,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Delayed Blast Fireball",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Etherealness",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Finger of Death",
+        "level": 7,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Forcecage",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Mirage Arcane",
+        "level": 7,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Mordenkainen's Magnificent Mansion",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mordenkainen's Sword",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Plane Shift",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Prismatic Spray",
+        "level": 7,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Project Image",
+        "level": 7,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Reverse Gravity",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Sequester",
+        "level": 7,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Simulacrum",
+        "level": 7,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Symbol",
+        "level": 7,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Teleport",
+        "level": 7,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Antimagic Field",
+        "level": 8,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Antipathy/Sympathy",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Clone",
+        "level": 8,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Control Weather",
+        "level": 8,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Demiplane",
+        "level": 8,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Dominate Monster",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Feeblemind",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Incendiary Cloud",
+        "level": 8,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Maze",
+        "level": 8,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Mind Blank",
+        "level": 8,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Stun",
+        "level": 8,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Sunburst",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Telepathy",
+        "level": 8,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Astral Projection",
+        "level": 9,
+        "school": "necromancy",
+        "ritual": false
+      },
+      {
+        "name": "Foresight",
+        "level": 9,
+        "school": "divination",
+        "ritual": false
+      },
+      {
+        "name": "Gate",
+        "level": 9,
+        "school": "conjuration",
+        "ritual": false
+      },
+      {
+        "name": "Imprisonment",
+        "level": 9,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Meteor Swarm",
+        "level": 9,
+        "school": "evocation",
+        "ritual": false
+      },
+      {
+        "name": "Power Word Kill",
+        "level": 9,
+        "school": "enchantment",
+        "ritual": false
+      },
+      {
+        "name": "Prismatic Wall",
+        "level": 9,
+        "school": "abjuration",
+        "ritual": false
+      },
+      {
+        "name": "Shapechange",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Time Stop",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "True Polymorph",
+        "level": 9,
+        "school": "transmutation",
+        "ritual": false
+      },
+      {
+        "name": "Weird",
+        "level": 9,
+        "school": "illusion",
+        "ritual": false
+      },
+      {
+        "name": "Wish",
+        "level": 9,
+        "school": "conjuration",
+        "ritual": false
+      }
+    ]
+  }
+}

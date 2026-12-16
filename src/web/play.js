@@ -18,6 +18,10 @@
     const companionsList = document.getElementById("companionsList");
 
     const activeStepTitle = document.getElementById("activeStepTitle");
+    const readAloudControls = document.getElementById("readAloudControls");
+    const readLatestBtn = document.getElementById("readLatestBtn");
+    const autoReadToggle = document.getElementById("autoReadToggle");
+    const voiceSelect = document.getElementById("voiceSelect");
     const chronicleFeed = document.getElementById("chronicleFeed");
     const pendingCheckBanner = document.getElementById("pendingCheckBanner");
     const pendingCheckLabel = document.getElementById("pendingCheckLabel");
@@ -55,6 +59,25 @@
     const saveNotesBtn = document.getElementById("saveNotesBtn");
     const notesSavedIndicator = document.getElementById("notesSavedIndicator");
     const campaignReferenceContent = document.getElementById("campaignReferenceContent");
+    const open5eSearchForm = document.getElementById("open5eSearchForm");
+    const open5eSearchInput = document.getElementById("open5eSearchInput");
+    const open5eCategorySelect = document.getElementById("open5eCategorySelect");
+    const open5eSearchBtn = document.getElementById("open5eSearchBtn");
+    const open5eStatus = document.getElementById("open5eStatus");
+    const open5eResults = document.getElementById("open5eResults");
+    const diceRollOverlay = document.getElementById("diceRollOverlay");
+    const diceRollTray = document.getElementById("diceRollTray");
+    const diceOverlayLabel = document.getElementById("diceOverlayLabel");
+    const diceOverlayModeBadge = document.getElementById("diceOverlayModeBadge");
+    const playDiceCanvas = document.getElementById("playDiceCanvas");
+    const diceOverlayResult = document.getElementById("diceOverlayResult");
+    const diceOverlayTotal = document.getElementById("diceOverlayTotal");
+    const diceOverlayBreakdown = document.getElementById("diceOverlayBreakdown");
+    const sceneLightboxOverlay = document.getElementById("sceneLightboxOverlay");
+    const sceneLightboxImg = document.getElementById("sceneLightboxImg");
+    const sceneLightboxCaption = document.getElementById("sceneLightboxCaption");
+    const sceneLightboxPrompt = document.getElementById("sceneLightboxPrompt");
+    const sceneLightboxCloseBtn = document.getElementById("sceneLightboxCloseBtn");
 
     const COMMON_CONDITIONS = [
         "Poisoned",
@@ -72,6 +95,454 @@
     let selectedCharIndex = 0;
     let attachedRoll = null;
     let isBusy = false;
+
+    // Text-to-Speech (Read Aloud) state
+    const TTS_STORAGE_AUTO_KEY = "dnd_play_auto_read";
+    const TTS_STORAGE_VOICE_KEY = "dnd_play_voice_uri";
+    const ttsSupported =
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window &&
+        typeof window.SpeechSynthesisUtterance === "function";
+    let availableVoices = [];
+    let speakingMessageKey = null;
+    let speechRunToken = 0;
+
+    // 3D Polyhedral Dice Roll Tray Animator
+    const playDiceAnimator =
+        playDiceCanvas && typeof window.PlayDiceTrayAnimator === "function"
+            ? new window.PlayDiceTrayAnimator(playDiceCanvas)
+            : null;
+    let diceOverlayHideTimer = null;
+
+    function hideDiceOverlay() {
+        if (diceOverlayHideTimer) {
+            clearTimeout(diceOverlayHideTimer);
+            diceOverlayHideTimer = null;
+        }
+        if (playDiceAnimator) {
+            playDiceAnimator.stop(false);
+        }
+        if (diceRollOverlay) {
+            diceRollOverlay.classList.remove("is-visible");
+            diceRollOverlay.style.display = "none";
+        }
+    }
+
+    function animateDiceRoll(rollObj) {
+        if (!rollObj || !diceRollOverlay || !playDiceAnimator) {
+            return Promise.resolve();
+        }
+        if (diceOverlayHideTimer) {
+            clearTimeout(diceOverlayHideTimer);
+            diceOverlayHideTimer = null;
+        }
+
+        if (diceOverlayLabel) {
+            diceOverlayLabel.textContent = `${rollObj.label || rollObj.expression} (${rollObj.expression})`;
+        }
+        if (diceOverlayModeBadge) {
+            if (rollObj.advantage === "advantage") {
+                diceOverlayModeBadge.textContent = "Advantage";
+                diceOverlayModeBadge.className = "dice-overlay-mode-badge is-adv";
+                diceOverlayModeBadge.style.display = "inline-block";
+            } else if (rollObj.advantage === "disadvantage") {
+                diceOverlayModeBadge.textContent = "Disadvantage";
+                diceOverlayModeBadge.className = "dice-overlay-mode-badge is-disadv";
+                diceOverlayModeBadge.style.display = "inline-block";
+            } else {
+                diceOverlayModeBadge.style.display = "none";
+            }
+        }
+        if (diceRollTray) {
+            diceRollTray.classList.remove("is-nat20", "is-nat1");
+        }
+        if (diceOverlayResult) {
+            diceOverlayResult.classList.remove("is-revealed");
+        }
+        if (diceOverlayTotal) {
+            diceOverlayTotal.textContent = "...";
+        }
+        if (diceOverlayBreakdown) {
+            diceOverlayBreakdown.textContent = "Rolling...";
+        }
+
+        diceRollOverlay.style.display = "flex";
+        // Force layout before applying fade-in class
+        void diceRollOverlay.offsetWidth;
+        diceRollOverlay.classList.add("is-visible");
+
+        const revealResult = function () {
+            const natTag = rollObj.isNat20
+                ? " — NATURAL 20!"
+                : rollObj.isNat1
+                ? " — NATURAL 1!"
+                : "";
+            if (diceOverlayTotal) {
+                diceOverlayTotal.textContent = `${rollObj.total}${natTag}`;
+            }
+            const rollsTxt = `[${(rollObj.rolls || []).join(", ")}]`;
+            const dropTxt =
+                rollObj.dropped && rollObj.dropped.length
+                    ? ` (dropped ${rollObj.dropped.join(", ")})`
+                    : "";
+            const modTxt = rollObj.modifier ? ` ${formatSigned(rollObj.modifier)}` : "";
+            if (diceOverlayBreakdown) {
+                diceOverlayBreakdown.textContent = `${rollObj.expression}: ${rollsTxt}${dropTxt}${modTxt}`;
+            }
+            if (diceRollTray) {
+                diceRollTray.classList.toggle("is-nat20", Boolean(rollObj.isNat20));
+                diceRollTray.classList.toggle("is-nat1", Boolean(rollObj.isNat1));
+            }
+            if (diceOverlayResult) {
+                diceOverlayResult.classList.add("is-revealed");
+            }
+            const lingerMs = rollObj.isNat20 || rollObj.isNat1 ? 1850 : 1350;
+            diceOverlayHideTimer = setTimeout(hideDiceOverlay, lingerMs);
+        };
+
+        return playDiceAnimator.roll(rollObj, { onSettled: revealResult });
+    }
+
+    if (diceRollOverlay) {
+        diceRollOverlay.addEventListener("click", function () {
+            if (playDiceAnimator && !playDiceAnimator.settled) {
+                playDiceAnimator.skipToSettled();
+            } else {
+                hideDiceOverlay();
+            }
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && diceRollOverlay.style.display === "flex") {
+                hideDiceOverlay();
+            }
+        });
+    }
+
+    function openSceneLightbox(sceneImage) {
+        if (!sceneLightboxOverlay || !sceneLightboxImg || !sceneImage || !sceneImage.url) {
+            return;
+        }
+        sceneLightboxImg.src = sceneImage.url;
+        sceneLightboxImg.alt = sceneImage.caption || sceneImage.prompt || "Current campaign scene";
+        if (sceneLightboxCaption) {
+            sceneLightboxCaption.textContent = sceneImage.caption || "Current Scene";
+        }
+        if (sceneLightboxPrompt) {
+            sceneLightboxPrompt.textContent = sceneImage.prompt || "";
+            sceneLightboxPrompt.style.display = sceneImage.prompt ? "block" : "none";
+        }
+        sceneLightboxOverlay.style.display = "flex";
+    }
+
+    function closeSceneLightbox() {
+        if (!sceneLightboxOverlay) {
+            return;
+        }
+        sceneLightboxOverlay.style.display = "none";
+        if (sceneLightboxImg) {
+            sceneLightboxImg.src = "";
+        }
+    }
+
+    if (sceneLightboxCloseBtn) {
+        sceneLightboxCloseBtn.addEventListener("click", closeSceneLightbox);
+    }
+    if (sceneLightboxOverlay) {
+        sceneLightboxOverlay.addEventListener("click", function (event) {
+            if (event.target === sceneLightboxOverlay) {
+                closeSceneLightbox();
+            }
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && sceneLightboxOverlay.style.display === "flex") {
+                closeSceneLightbox();
+            }
+        });
+    }
+
+    function buildMessageSpeechText(msg) {
+        if (!msg) {
+            return "";
+        }
+        const parts = [];
+        const mainText = String(msg.content || "")
+            .replace(/[*_`#]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        if (mainText) {
+            parts.push(mainText);
+        }
+        if (Array.isArray(msg.companionLines)) {
+            msg.companionLines.forEach(function (cl) {
+                const name = String((cl && cl.name) || "").trim();
+                const text = String((cl && cl.text) || "")
+                    .replace(/[*_`#]/g, "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+                if (name && text) {
+                    parts.push(`${name}. ${text}`);
+                } else if (text) {
+                    parts.push(text);
+                }
+            });
+        }
+        return parts.join(" ");
+    }
+
+    function splitTextIntoSpeechChunks(text, maxLen) {
+        const limit = maxLen || 220;
+        const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+        if (!cleaned) {
+            return [];
+        }
+        const sentences = cleaned.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [cleaned];
+        const chunks = [];
+        let buffer = "";
+        sentences.forEach(function (sentence) {
+            const s = sentence.trim();
+            if (!s) {
+                return;
+            }
+            if (buffer && (buffer.length + s.length + 1) > limit) {
+                chunks.push(buffer);
+                buffer = s;
+            } else {
+                buffer = buffer ? `${buffer} ${s}` : s;
+            }
+        });
+        if (buffer) {
+            chunks.push(buffer);
+        }
+        return chunks;
+    }
+
+    function updateReadAloudUiState() {
+        const isSpeaking = speakingMessageKey !== null;
+        if (readLatestBtn) {
+            readLatestBtn.textContent = isSpeaking ? "⏹ Stop" : "🔊 Read Aloud";
+            readLatestBtn.classList.toggle("is-speaking", isSpeaking);
+        }
+        document.querySelectorAll(".msg-card").forEach(function (card) {
+            const key = card.getAttribute("data-msg-key");
+            const active = Boolean(speakingMessageKey && key === speakingMessageKey);
+            card.classList.toggle("is-speaking", active);
+            const btn = card.querySelector(".msg-read-btn");
+            if (btn) {
+                btn.textContent = active ? "⏹ Stop" : "🔊 Read";
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+                btn.classList.toggle("is-speaking", active);
+            }
+        });
+    }
+
+    function stopReading() {
+        speechRunToken += 1;
+        speakingMessageKey = null;
+        if (ttsSupported) {
+            try {
+                window.speechSynthesis.cancel();
+            } catch (_err) {
+                // Ignore synthesis cancel errors
+            }
+        }
+        updateReadAloudUiState();
+    }
+
+    function getSelectedVoice() {
+        if (!availableVoices.length) {
+            return null;
+        }
+        const selectedUri = voiceSelect ? voiceSelect.value : "";
+        if (selectedUri) {
+            const exact = availableVoices.find(function (v) {
+                return v.voiceURI === selectedUri;
+            });
+            if (exact) {
+                return exact;
+            }
+        }
+        return (
+            availableVoices.find(function (v) {
+                return /^en/i.test(v.lang) && /natural|google|samantha|daniel|aria|guy/i.test(v.name);
+            }) ||
+            availableVoices.find(function (v) {
+                return /^en/i.test(v.lang);
+            }) ||
+            availableVoices[0]
+        );
+    }
+
+    function speakMessage(msg, messageKey) {
+        if (!ttsSupported) {
+            showError("Your browser does not support text-to-speech read aloud.");
+            return;
+        }
+        const key = String(messageKey || (msg && msg.id) || "latest");
+        if (speakingMessageKey === key) {
+            stopReading();
+            return;
+        }
+        const fullText = buildMessageSpeechText(msg);
+        const chunks = splitTextIntoSpeechChunks(fullText, 220);
+        if (!chunks.length) {
+            return;
+        }
+
+        stopReading();
+        const token = speechRunToken;
+        speakingMessageKey = key;
+        updateReadAloudUiState();
+
+        const chosenVoice = getSelectedVoice();
+        let idx = 0;
+
+        function speakNextChunk() {
+            if (token !== speechRunToken) {
+                return;
+            }
+            if (idx >= chunks.length) {
+                speakingMessageKey = null;
+                updateReadAloudUiState();
+                return;
+            }
+            const utterance = new window.SpeechSynthesisUtterance(chunks[idx]);
+            if (chosenVoice) {
+                utterance.voice = chosenVoice;
+                utterance.lang = chosenVoice.lang;
+            }
+            utterance.rate = 0.98;
+            utterance.pitch = 1.0;
+            utterance.onend = function () {
+                if (token !== speechRunToken) {
+                    return;
+                }
+                idx += 1;
+                speakNextChunk();
+            };
+            utterance.onerror = function () {
+                if (token !== speechRunToken) {
+                    return;
+                }
+                speakingMessageKey = null;
+                updateReadAloudUiState();
+            };
+            window.speechSynthesis.speak(utterance);
+        }
+
+        speakNextChunk();
+    }
+
+    function getLatestDmMessage() {
+        const messages = (playState && playState.messages) || [];
+        for (let i = messages.length - 1; i >= 0; i -= 1) {
+            if (messages[i] && messages[i].role === "dm") {
+                return { msg: messages[i], key: messages[i].id || `msg-${i}` };
+            }
+        }
+        if (messages.length) {
+            const lastIdx = messages.length - 1;
+            return { msg: messages[lastIdx], key: messages[lastIdx].id || `msg-${lastIdx}` };
+        }
+        return null;
+    }
+
+    function initReadAloudControls() {
+        if (!ttsSupported) {
+            if (readAloudControls) {
+                readAloudControls.style.display = "none";
+            }
+            return;
+        }
+
+        if (autoReadToggle) {
+            try {
+                autoReadToggle.checked = window.localStorage.getItem(TTS_STORAGE_AUTO_KEY) === "1";
+            } catch (_err) {
+                autoReadToggle.checked = false;
+            }
+            autoReadToggle.addEventListener("change", function () {
+                try {
+                    window.localStorage.setItem(
+                        TTS_STORAGE_AUTO_KEY,
+                        autoReadToggle.checked ? "1" : "0"
+                    );
+                } catch (_err) {
+                    // Ignore storage errors
+                }
+            });
+        }
+
+        function refreshVoices() {
+            const voices = window.speechSynthesis.getVoices() || [];
+            if (!voices.length || !voiceSelect) {
+                return;
+            }
+            const enVoices = voices.filter(function (v) {
+                return /^en/i.test(v.lang);
+            });
+            availableVoices = enVoices.length ? enVoices : voices;
+
+            let savedUri = "";
+            try {
+                savedUri = window.localStorage.getItem(TTS_STORAGE_VOICE_KEY) || "";
+            } catch (_err) {
+                savedUri = "";
+            }
+
+            voiceSelect.textContent = "";
+            availableVoices.slice(0, 20).forEach(function (v) {
+                const opt = document.createElement("option");
+                opt.value = v.voiceURI;
+                opt.textContent = v.name;
+                voiceSelect.appendChild(opt);
+            });
+
+            if (
+                savedUri &&
+                availableVoices.some(function (v) {
+                    return v.voiceURI === savedUri;
+                })
+            ) {
+                voiceSelect.value = savedUri;
+            } else {
+                const preferred = getSelectedVoice();
+                if (preferred) {
+                    voiceSelect.value = preferred.voiceURI;
+                }
+            }
+            voiceSelect.style.display = "inline-block";
+        }
+
+        refreshVoices();
+        if ("onvoiceschanged" in window.speechSynthesis) {
+            window.speechSynthesis.onvoiceschanged = refreshVoices;
+        }
+
+        if (voiceSelect) {
+            voiceSelect.addEventListener("change", function () {
+                try {
+                    window.localStorage.setItem(TTS_STORAGE_VOICE_KEY, voiceSelect.value);
+                } catch (_err) {
+                    // Ignore storage errors
+                }
+            });
+        }
+
+        if (readLatestBtn) {
+            readLatestBtn.addEventListener("click", function () {
+                if (speakingMessageKey !== null) {
+                    stopReading();
+                    return;
+                }
+                const latest = getLatestDmMessage();
+                if (latest) {
+                    speakMessage(latest.msg, latest.key);
+                }
+            });
+        }
+
+        window.addEventListener("beforeunload", stopReading);
+    }
 
     function showError(message) {
         globalErrorEl.textContent = message;
@@ -105,6 +576,112 @@
         return num >= 0 ? `+${num}` : `${num}`;
     }
 
+    function getCharacterThumbnailUrl(characterName, role) {
+        const target = String(characterName || "").trim().toLowerCase();
+        const pcs = (campaignData && campaignData.playerCharacters) || [];
+        const npcs = (campaignData && campaignData.mainCharacters) || [];
+        const party = (playState && playState.partyState) || [];
+
+        function matchByName(list, urlGetter) {
+            if (!target) {
+                return "";
+            }
+            // Exact case-insensitive match first
+            for (let i = 0; i < list.length; i += 1) {
+                const entry = list[i];
+                if (!entry || !entry.name) {
+                    continue;
+                }
+                const entryName = String(entry.name).trim().toLowerCase();
+                if (entryName === target) {
+                    const url = urlGetter(entry);
+                    if (url) {
+                        return url;
+                    }
+                }
+            }
+            // First-name / partial match (e.g. "Lyra" -> "Lyra Moonwhisper")
+            for (let i = 0; i < list.length; i += 1) {
+                const entry = list[i];
+                if (!entry || !entry.name) {
+                    continue;
+                }
+                const entryName = String(entry.name).trim().toLowerCase();
+                const firstWord = entryName.split(/\s+/)[0];
+                if (firstWord && (firstWord === target || target.split(/\s+/)[0] === firstWord)) {
+                    const url = urlGetter(entry);
+                    if (url) {
+                        return url;
+                    }
+                }
+            }
+            return "";
+        }
+
+        const fromPcs = matchByName(pcs, function (pc) {
+            return (pc.image && pc.image.url) || "";
+        });
+        if (fromPcs) {
+            return fromPcs;
+        }
+
+        const fromNpcs = matchByName(npcs, function (npc) {
+            return (npc.image && npc.image.url) || "";
+        });
+        if (fromNpcs) {
+            return fromNpcs;
+        }
+
+        const fromParty = matchByName(party, function (m) {
+            return m.imageUrl || "";
+        });
+        if (fromParty) {
+            return fromParty;
+        }
+
+        if (role === "player") {
+            const heroIdx = playState ? playState.playerCharacterIndex : 0;
+            const heroSheet = pcs[heroIdx];
+            if (heroSheet && heroSheet.image && heroSheet.image.url) {
+                return heroSheet.image.url;
+            }
+            const heroState = party[heroIdx];
+            if (heroState && heroState.imageUrl) {
+                return heroState.imageUrl;
+            }
+        }
+        return "";
+    }
+
+    function createCharacterAvatarElement(characterName, role, sizeClass) {
+        const url = getCharacterThumbnailUrl(characterName, role);
+        const initial = (String(characterName || "?").trim().charAt(0) || "?").toUpperCase();
+
+        function makeFallback() {
+            const fb = document.createElement("span");
+            fb.className = `${sizeClass} ${sizeClass}-fallback`;
+            fb.textContent = initial;
+            fb.setAttribute("aria-hidden", "true");
+            return fb;
+        }
+
+        if (!url) {
+            return makeFallback();
+        }
+
+        const img = document.createElement("img");
+        img.className = sizeClass;
+        img.src = url;
+        img.alt = characterName ? `${characterName} portrait` : "Character portrait";
+        img.loading = "lazy";
+        img.addEventListener("error", function () {
+            if (img.parentNode) {
+                img.parentNode.replaceChild(makeFallback(), img);
+            }
+        });
+        return img;
+    }
+
     async function apiJson(url, options) {
         const resp = await fetch(url, {
             headers: {
@@ -134,7 +711,11 @@
             return;
         }
         const natNote = rollObj.isNat20 ? " (NAT 20!)" : rollObj.isNat1 ? " (NAT 1!)" : "";
-        attachedRollText.textContent = `Attached Roll — ${rollObj.label}: ${rollObj.expression} = ${rollObj.total}${natNote}`;
+        const ruleNote =
+            Array.isArray(rollObj.ruleNotes) && rollObj.ruleNotes.length
+                ? ` • ${rollObj.ruleNotes[0]}`
+                : "";
+        attachedRollText.textContent = `Attached Roll — ${rollObj.label}: ${rollObj.expression} = ${rollObj.total}${natNote}${ruleNote}`;
         attachedRollBar.style.display = "flex";
     }
 
@@ -243,10 +824,11 @@
 
         const header = document.createElement("div");
         header.className = "hero-header-row";
-        if (heroState.imageUrl) {
+        const heroThumbUrl = getCharacterThumbnailUrl(heroState.name, "player");
+        if (heroThumbUrl) {
             const img = document.createElement("img");
             img.className = "hero-portrait";
-            img.src = heroState.imageUrl;
+            img.src = heroThumbUrl;
             img.alt = heroState.name;
             header.appendChild(img);
         }
@@ -319,6 +901,167 @@
         });
         hpWrap.appendChild(hpBtns);
         activeHeroContent.appendChild(hpWrap);
+
+        // Short Rest / Long Rest + Hit Dice (Open5e 5e SRD)
+        const hd = heroState.hitDice || { die: 8, max: heroState.level || 1, remaining: heroState.level || 1 };
+        const restRow = document.createElement("div");
+        restRow.className = "rest-actions-row";
+        const shortRestBtn = document.createElement("button");
+        shortRestBtn.type = "button";
+        shortRestBtn.className = "mini-btn rest-btn";
+        shortRestBtn.title = "5e Short Rest: spend 1 Hit Die + CON mod and recharge Warlock Pact slots";
+        shortRestBtn.textContent = `Short Rest (d${hd.die}: ${hd.remaining}/${hd.max})`;
+        shortRestBtn.addEventListener("click", function () {
+            sendTabletop("shortRest", { memberIndex: heroIdx, spendHitDie: true });
+        });
+        const longRestBtn = document.createElement("button");
+        longRestBtn.type = "button";
+        longRestBtn.className = "mini-btn rest-btn rest-btn-long";
+        longRestBtn.title = "5e Long Rest: restore full party HP, all spell slots, and half Hit Dice";
+        longRestBtn.textContent = "Long Rest";
+        longRestBtn.addEventListener("click", function () {
+            sendTabletop("longRest", {});
+        });
+        restRow.appendChild(shortRestBtn);
+        restRow.appendChild(longRestBtn);
+        activeHeroContent.appendChild(restRow);
+
+        // Death Saving Throws tracker when hero is at 0 HP
+        if ((heroState.hp || 0) <= 0) {
+            const ds = heroState.deathSaves || { successes: 0, failures: 0, stable: false };
+            const dsBox = document.createElement("div");
+            dsBox.className = "death-saves-box";
+            const dsHead = document.createElement("div");
+            dsHead.className = "death-saves-header";
+            const dsTitle = document.createElement("strong");
+            dsTitle.textContent = ds.stable ? "Death Saves — Stabilized" : "Death Saving Throws (0 HP)";
+            dsHead.appendChild(dsTitle);
+            if (!ds.stable && (ds.failures || 0) < 3) {
+                const rollDsBtn = document.createElement("button");
+                rollDsBtn.type = "button";
+                rollDsBtn.className = "mini-btn mini-btn-danger";
+                rollDsBtn.textContent = "Roll Death Save";
+                rollDsBtn.addEventListener("click", function () {
+                    sendTabletop("rollDeathSave", { memberIndex: heroIdx });
+                });
+                dsHead.appendChild(rollDsBtn);
+            }
+            const dsCounts = document.createElement("div");
+            dsCounts.className = "death-saves-counts";
+            dsCounts.textContent = `Successes: ${ds.successes || 0}/3  •  Failures: ${ds.failures || 0}/3`;
+            dsBox.appendChild(dsHead);
+            dsBox.appendChild(dsCounts);
+            activeHeroContent.appendChild(dsBox);
+        }
+
+        // Active Concentration badge
+        if (heroState.concentration && heroState.concentration.spell) {
+            const concWrap = document.createElement("div");
+            concWrap.className = "concentration-bar";
+            const concTxt = document.createElement("span");
+            concTxt.textContent = `✦ Concentrating: ${heroState.concentration.spell}`;
+            const dropBtn = document.createElement("button");
+            dropBtn.type = "button";
+            dropBtn.className = "concentration-drop-btn";
+            dropBtn.title = "Drop concentration";
+            dropBtn.textContent = "×";
+            dropBtn.addEventListener("click", function () {
+                sendTabletop("clearConcentration", { memberIndex: heroIdx });
+            });
+            concWrap.appendChild(concTxt);
+            concWrap.appendChild(dropBtn);
+            activeHeroContent.appendChild(concWrap);
+        }
+
+        // Live 5e Spell Slots & Pact Magic Tracker
+        const spellSlots = heroState.spellSlots || {};
+        const slotLevels = Object.keys(spellSlots).sort(function (a, b) {
+            return Number.parseInt(a, 10) - Number.parseInt(b, 10);
+        });
+        const pactSlots = heroState.pactSlots;
+        if (slotLevels.length || (pactSlots && pactSlots.max > 0)) {
+            const slotsBox = document.createElement("div");
+            slotsBox.className = "live-spell-slots";
+            const slotsHead = document.createElement("div");
+            slotsHead.className = "live-slots-header";
+            const sTitle = document.createElement("span");
+            sTitle.textContent = "Spell Slots (5e)";
+            slotsHead.appendChild(sTitle);
+            if (heroState.spellSaveDC) {
+                const sMeta = document.createElement("span");
+                sMeta.className = "live-slots-meta";
+                sMeta.textContent = `DC ${heroState.spellSaveDC} • ${formatSigned(heroState.spellAttackBonus || 0)}`;
+                slotsHead.appendChild(sMeta);
+            }
+            slotsBox.appendChild(slotsHead);
+
+            slotLevels.forEach(function (lvlKey) {
+                const entry = spellSlots[lvlKey];
+                if (!entry || !entry.max) {
+                    return;
+                }
+                const row = document.createElement("div");
+                row.className = "live-slot-row";
+                const lbl = document.createElement("span");
+                lbl.className = "live-slot-lvl";
+                lbl.textContent = `Lvl ${lvlKey}`;
+                row.appendChild(lbl);
+
+                const pips = document.createElement("div");
+                pips.className = "live-slot-pips";
+                for (let i = 0; i < entry.max; i += 1) {
+                    const isUsed = i < (entry.used || 0);
+                    const pip = document.createElement("button");
+                    pip.type = "button";
+                    pip.className = "live-slot-pip" + (isUsed ? " is-used" : "");
+                    pip.title = isUsed
+                        ? `Click to restore a level-${lvlKey} slot`
+                        : `Click to expend a level-${lvlKey} slot`;
+                    pip.setAttribute("aria-pressed", isUsed ? "true" : "false");
+                    pip.addEventListener("click", function () {
+                        sendTabletop("toggleSpellSlot", {
+                            memberIndex: heroIdx,
+                            slotType: "standard",
+                            spellLevel: Number.parseInt(lvlKey, 10),
+                            delta: isUsed ? -1 : 1
+                        });
+                    });
+                    pips.appendChild(pip);
+                }
+                row.appendChild(pips);
+                slotsBox.appendChild(row);
+            });
+
+            if (pactSlots && pactSlots.max > 0) {
+                const row = document.createElement("div");
+                row.className = "live-slot-row";
+                const lbl = document.createElement("span");
+                lbl.className = "live-slot-lvl";
+                lbl.textContent = `Pact L${pactSlots.level}`;
+                row.appendChild(lbl);
+
+                const pips = document.createElement("div");
+                pips.className = "live-slot-pips";
+                for (let i = 0; i < pactSlots.max; i += 1) {
+                    const isUsed = i < (pactSlots.used || 0);
+                    const pip = document.createElement("button");
+                    pip.type = "button";
+                    pip.className = "live-slot-pip is-pact" + (isUsed ? " is-used" : "");
+                    pip.title = isUsed ? "Click to restore a Pact slot" : "Click to expend a Pact slot";
+                    pip.addEventListener("click", function () {
+                        sendTabletop("toggleSpellSlot", {
+                            memberIndex: heroIdx,
+                            slotType: "pact",
+                            delta: isUsed ? -1 : 1
+                        });
+                    });
+                    pips.appendChild(pip);
+                }
+                row.appendChild(pips);
+                slotsBox.appendChild(row);
+            }
+            activeHeroContent.appendChild(slotsBox);
+        }
 
         // Conditions
         const condRow = document.createElement("div");
@@ -470,13 +1213,17 @@
             card.className = "companion-card";
             const top = document.createElement("div");
             top.className = "companion-top";
+            const identity = document.createElement("div");
+            identity.className = "companion-identity";
+            identity.appendChild(createCharacterAvatarElement(comp.name, "companion", "companion-card-avatar"));
             const name = document.createElement("span");
             name.className = "companion-name";
             name.textContent = comp.name;
+            identity.appendChild(name);
             const cls = document.createElement("span");
             cls.className = "companion-class";
             cls.textContent = `${comp.characterClass} • AC ${comp.ac}`;
-            top.appendChild(name);
+            top.appendChild(identity);
             top.appendChild(cls);
             card.appendChild(top);
 
@@ -513,17 +1260,91 @@
 
         const messages = (playState && playState.messages) || [];
         chronicleFeed.textContent = "";
-        messages.forEach(function (msg) {
+        messages.forEach(function (msg, msgIdx) {
+            const msgKey = msg.id || `msg-${msgIdx}`;
+            const isPlayerMsg = msg.role === "player";
             const card = document.createElement("article");
-            card.className = "msg-card " + (msg.role === "player" ? "msg-player" : "msg-dm");
+            card.className = "msg-card " + (isPlayerMsg ? "msg-player" : "msg-dm");
+            card.setAttribute("data-msg-key", msgKey);
+            if (speakingMessageKey === msgKey) {
+                card.classList.add("is-speaking");
+            }
+
+            const speakerLabel = msg.speaker || (isPlayerMsg ? "You" : "Dungeon Master");
+            const contentContainer = isPlayerMsg ? document.createElement("div") : card;
+            if (isPlayerMsg) {
+                card.classList.add("msg-has-avatar");
+                card.appendChild(createCharacterAvatarElement(speakerLabel, "player", "msg-avatar"));
+                contentContainer.className = "msg-main";
+                card.appendChild(contentContainer);
+            }
 
             const header = document.createElement("div");
             header.className = "msg-header";
             const speaker = document.createElement("span");
             speaker.className = "msg-speaker";
-            speaker.textContent = msg.speaker || (msg.role === "player" ? "You" : "Dungeon Master");
+            speaker.textContent = speakerLabel;
             header.appendChild(speaker);
-            card.appendChild(header);
+
+            if (ttsSupported && buildMessageSpeechText(msg)) {
+                const isThisSpeaking = speakingMessageKey === msgKey;
+                const readBtn = document.createElement("button");
+                readBtn.type = "button";
+                readBtn.className = "msg-read-btn" + (isThisSpeaking ? " is-speaking" : "");
+                readBtn.textContent = isThisSpeaking ? "⏹ Stop" : "🔊 Read";
+                readBtn.title = "Read this text aloud";
+                readBtn.setAttribute("aria-pressed", isThisSpeaking ? "true" : "false");
+                readBtn.addEventListener("click", function () {
+                    speakMessage(msg, msgKey);
+                });
+                header.appendChild(readBtn);
+            }
+
+            contentContainer.appendChild(header);
+
+            if (!isPlayerMsg && msg.sceneImage && msg.sceneImage.url) {
+                const sceneFig = document.createElement("figure");
+                sceneFig.className = "turn-scene-figure";
+
+                const sceneBtn = document.createElement("button");
+                sceneBtn.type = "button";
+                sceneBtn.className = "turn-scene-btn";
+                sceneBtn.title = "Click to enlarge scene illustration";
+                sceneBtn.addEventListener("click", function () {
+                    openSceneLightbox(msg.sceneImage);
+                });
+
+                const sceneImg = document.createElement("img");
+                sceneImg.className = "turn-scene-image";
+                sceneImg.src = msg.sceneImage.url;
+                sceneImg.alt = msg.sceneImage.caption || msg.sceneImage.prompt || "Scene illustration";
+                sceneImg.loading = "lazy";
+                sceneImg.addEventListener("error", function () {
+                    sceneFig.style.display = "none";
+                });
+                if (msgIdx === messages.length - 1) {
+                    sceneImg.addEventListener("load", function () {
+                        chronicleFeed.scrollTop = chronicleFeed.scrollHeight;
+                    });
+                }
+
+                const expandBadge = document.createElement("span");
+                expandBadge.className = "turn-scene-expand-badge";
+                expandBadge.textContent = "Enlarge";
+
+                sceneBtn.appendChild(sceneImg);
+                sceneBtn.appendChild(expandBadge);
+                sceneFig.appendChild(sceneBtn);
+
+                if (msg.sceneImage.caption) {
+                    const captionEl = document.createElement("figcaption");
+                    captionEl.className = "turn-scene-caption";
+                    captionEl.textContent = msg.sceneImage.caption;
+                    sceneFig.appendChild(captionEl);
+                }
+
+                contentContainer.appendChild(sceneFig);
+            }
 
             const body = document.createElement("div");
             body.className = "msg-body";
@@ -535,13 +1356,42 @@
                     p.textContent = para;
                     body.appendChild(p);
                 });
-            card.appendChild(body);
+            contentContainer.appendChild(body);
 
             if (msg.rollSummary) {
                 const badge = document.createElement("div");
                 badge.className = "msg-roll-badge";
                 badge.textContent = `🎲 ${msg.rollSummary}`;
-                card.appendChild(badge);
+                contentContainer.appendChild(badge);
+            }
+
+            if (Array.isArray(msg.ruleEvents) && msg.ruleEvents.length) {
+                const rulesBox = document.createElement("div");
+                rulesBox.className = "rule-engine-box";
+                const rulesHead = document.createElement("div");
+                rulesHead.className = "rule-engine-header";
+                rulesHead.textContent = "⚖ Open5e 5e Rule Engine";
+                rulesBox.appendChild(rulesHead);
+
+                msg.ruleEvents.forEach(function (ev) {
+                    const row = document.createElement("div");
+                    row.className = "rule-event-row";
+                    const outcome = String(ev.outcome || "RULE").toUpperCase();
+                    const pill = document.createElement("span");
+                    const isPositive = ["HIT", "CRITICAL HIT", "SUCCESS", "CAST", "CONSCIOUS", "REGAINED_1_HP", "STABILIZED", "SHORT_REST", "LONG_REST"].indexOf(outcome) !== -1;
+                    const isNegative = ["MISS", "CRITICAL MISS", "FAILURE", "AUTO-FAIL", "BLOCKED", "BROKEN", "UNCONSCIOUS", "DEAD", "TWO_FAILURES", "RESTRICTED"].indexOf(outcome) !== -1;
+                    pill.className =
+                        "rule-event-pill" +
+                        (isPositive ? " is-ok" : isNegative ? " is-warn" : " is-info");
+                    pill.textContent = outcome;
+                    const txt = document.createElement("span");
+                    txt.className = "rule-event-text";
+                    txt.textContent = ev.summary || "";
+                    row.appendChild(pill);
+                    row.appendChild(txt);
+                    rulesBox.appendChild(row);
+                });
+                contentContainer.appendChild(rulesBox);
             }
 
             if (Array.isArray(msg.hpChanges) && msg.hpChanges.length) {
@@ -554,7 +1404,7 @@
                     pill.textContent = `${chg.targetName} ${formatSigned(chg.delta)} HP` + (chg.reason ? ` (${chg.reason})` : "");
                     hpRow.appendChild(pill);
                 });
-                card.appendChild(hpRow);
+                contentContainer.appendChild(hpRow);
             }
 
             if (Array.isArray(msg.companionLines) && msg.companionLines.length) {
@@ -563,16 +1413,20 @@
                 msg.companionLines.forEach(function (cl) {
                     const item = document.createElement("div");
                     item.className = "companion-reaction-item";
+                    item.appendChild(createCharacterAvatarElement(cl.name, "companion", "companion-avatar"));
+                    const copyWrap = document.createElement("div");
+                    copyWrap.className = "companion-reaction-body";
                     const nameSpan = document.createElement("span");
                     nameSpan.className = "companion-reaction-name";
                     nameSpan.textContent = `${cl.name}:`;
                     const textSpan = document.createElement("span");
                     textSpan.textContent = cl.text;
-                    item.appendChild(nameSpan);
-                    item.appendChild(textSpan);
+                    copyWrap.appendChild(nameSpan);
+                    copyWrap.appendChild(textSpan);
+                    item.appendChild(copyWrap);
                     compBox.appendChild(item);
                 });
-                card.appendChild(compBox);
+                contentContainer.appendChild(compBox);
             }
 
             chronicleFeed.appendChild(card);
@@ -1010,6 +1864,7 @@
                 renderDiceHistory();
             }
             if (data.roll) {
+                await animateDiceRoll(data.roll);
                 showLatestRoll(data.roll);
                 return data.roll;
             }
@@ -1017,6 +1872,32 @@
             showError(err.message);
         }
         return null;
+    }
+
+    function buildPlayerInitiativeRoll(stateObj) {
+        const combat = stateObj && stateObj.combat;
+        const combatants = (combat && combat.combatants) || [];
+        const heroComb =
+            combatants.find(function (c) { return c.type === "player"; }) ||
+            combatants[0];
+        if (!heroComb) {
+            return null;
+        }
+        const mod = Number.parseInt(heroComb.initiativeMod, 10) || 0;
+        const total = Number.parseInt(heroComb.initiative, 10) || (10 + mod);
+        const rawDie = Math.max(1, Math.min(20, total - mod));
+        const expr = mod !== 0 ? `1d20${formatSigned(mod)}` : "1d20";
+        return {
+            expression: expr,
+            label: `${heroComb.name || "Hero"} Initiative`,
+            advantage: "normal",
+            rolls: [rawDie],
+            dropped: [],
+            modifier: mod,
+            total: total,
+            isNat20: rawDie === 20,
+            isNat1: rawDie === 1
+        };
     }
 
     async function sendTabletop(action, payload) {
@@ -1028,6 +1909,12 @@
             });
             playState = data.playState;
             renderAll();
+            if (action === "combatStart") {
+                const initRoll = buildPlayerInitiativeRoll(playState);
+                if (initRoll) {
+                    await animateDiceRoll(initRoll);
+                }
+            }
         } catch (err) {
             showError(err.message);
         }
@@ -1043,6 +1930,7 @@
             return;
         }
 
+        const wasCombatActive = Boolean(playState && playState.combat && playState.combat.active);
         clearError();
         setTurnBusy(true);
         try {
@@ -1057,6 +1945,18 @@
             playerActionInput.value = "";
             setAttachedRoll(null);
             renderAll();
+            if (!wasCombatActive && playState && playState.combat && playState.combat.active) {
+                const initRoll = buildPlayerInitiativeRoll(playState);
+                if (initRoll) {
+                    animateDiceRoll(initRoll);
+                }
+            }
+            if (ttsSupported && autoReadToggle && autoReadToggle.checked) {
+                const latest = getLatestDmMessage();
+                if (latest) {
+                    speakMessage(latest.msg, latest.key);
+                }
+            }
         } catch (err) {
             showError(err.message);
         } finally {
@@ -1078,6 +1978,12 @@
             playState = data.playState;
             setAttachedRoll(null);
             showWorkspace();
+            if (ttsSupported && autoReadToggle && autoReadToggle.checked) {
+                const latest = getLatestDmMessage();
+                if (latest) {
+                    speakMessage(latest.msg, latest.key);
+                }
+            }
         } catch (err) {
             showError(err.message);
         } finally {
@@ -1094,6 +2000,7 @@
     });
 
     switchCharacterBtn.addEventListener("click", function () {
+        stopReading();
         showCharacterPicker();
     });
 
@@ -1198,6 +2105,188 @@
         }, 2000);
     });
 
+    // Open5e D&D 5e Rules & Reference Lookup
+    function renderOpen5eResults(data) {
+        if (!open5eResults || !open5eStatus) {
+            return;
+        }
+        open5eResults.textContent = "";
+        const items = (data && data.results) || [];
+        if (!items.length) {
+            open5eStatus.textContent = "No matching 5e rules found on Open5e.";
+            open5eStatus.style.display = "block";
+            return;
+        }
+        const sourceNote =
+            data.source === "open5e"
+                ? `Showing ${items.length} result(s) from Open5e`
+                : `Showing ${items.length} result(s) (Offline 5e SRD fallback)`;
+        open5eStatus.textContent = sourceNote;
+        open5eStatus.style.display = "block";
+
+        items.forEach(function (item, idx) {
+            const card = document.createElement("details");
+            card.className = "open5e-card";
+            if (idx === 0) {
+                card.open = true;
+            }
+
+            const summary = document.createElement("summary");
+            summary.className = "open5e-card-summary";
+
+            const titleWrap = document.createElement("span");
+            titleWrap.className = "open5e-card-title";
+            titleWrap.textContent = item.name || "Untitled";
+
+            const badge = document.createElement("span");
+            badge.className = "open5e-cat-badge";
+            badge.textContent = item.categoryLabel || item.category || "5e";
+
+            summary.appendChild(badge);
+            summary.appendChild(titleWrap);
+            card.appendChild(summary);
+
+            const body = document.createElement("div");
+            body.className = "open5e-card-body";
+
+            if (item.summary) {
+                const meta = document.createElement("div");
+                meta.className = "open5e-card-meta";
+                meta.textContent = item.summary;
+                body.appendChild(meta);
+            }
+
+            const details = item.details || {};
+            if (item.category === "spells") {
+                const spellBits = [];
+                if (details.components) {
+                    spellBits.push(`Components: ${details.components}`);
+                }
+                if (details.duration) {
+                    spellBits.push(`Duration: ${details.duration}`);
+                }
+                if (details.concentration) {
+                    spellBits.push("Concentration");
+                }
+                if (details.ritual) {
+                    spellBits.push("Ritual");
+                }
+                if (details.classes) {
+                    spellBits.push(`Classes: ${details.classes}`);
+                }
+                if (spellBits.length) {
+                    const subMeta = document.createElement("div");
+                    subMeta.className = "open5e-card-submeta";
+                    subMeta.textContent = spellBits.join(" • ");
+                    body.appendChild(subMeta);
+                }
+            }
+
+            if (item.description) {
+                const desc = document.createElement("div");
+                desc.className = "open5e-card-desc";
+                desc.textContent = item.description;
+                body.appendChild(desc);
+            }
+
+            if (details.higherLevel) {
+                const higher = document.createElement("div");
+                higher.className = "open5e-card-higher";
+                higher.textContent = `At Higher Levels: ${details.higherLevel}`;
+                body.appendChild(higher);
+            }
+
+            const footer = document.createElement("div");
+            footer.className = "open5e-card-footer";
+
+            const link = document.createElement("a");
+            link.className = "open5e-external-link";
+            link.href = item.url || "https://open5e.com/";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "View on Open5e ↗";
+            footer.appendChild(link);
+
+            if (item.category === "monsters" && playState) {
+                const addBtn = document.createElement("button");
+                addBtn.type = "button";
+                addBtn.className = "mini-btn mini-btn-gold";
+                addBtn.textContent = "+ Add to Combat";
+                addBtn.addEventListener("click", async function () {
+                    await sendTabletop("combatAddCustom", {
+                        name: item.name || "Monster",
+                        hp: Number.parseInt(details.hp, 10) || 15,
+                        ac: Number.parseInt(details.ac, 10) || 12,
+                        initiativeMod: Number.parseInt(details.initiativeMod, 10) || 0,
+                        type: "monster"
+                    });
+                    addBtn.textContent = "Added!";
+                    setTimeout(function () {
+                        addBtn.textContent = "+ Add to Combat";
+                    }, 1500);
+                });
+                footer.appendChild(addBtn);
+            }
+
+            body.appendChild(footer);
+            card.appendChild(body);
+            open5eResults.appendChild(card);
+        });
+    }
+
+    async function runOpen5eSearch(queryText, categoryValue) {
+        if (!open5eStatus || !open5eResults) {
+            return;
+        }
+        const q = (queryText || "").trim();
+        const cat = (categoryValue || "all").trim();
+        open5eStatus.textContent = "Searching Open5e...";
+        open5eStatus.style.display = "block";
+        if (open5eSearchBtn) {
+            open5eSearchBtn.disabled = true;
+        }
+        try {
+            const params = new URLSearchParams();
+            if (q) {
+                params.set("q", q);
+            }
+            params.set("category", cat);
+            params.set("limit", "8");
+            const data = await apiJson(`/api/rules/open5e/search?${params.toString()}`, {
+                method: "GET"
+            });
+            renderOpen5eResults(data);
+        } catch (err) {
+            open5eStatus.textContent = `Open5e lookup failed: ${err.message}`;
+            open5eStatus.style.display = "block";
+        } finally {
+            if (open5eSearchBtn) {
+                open5eSearchBtn.disabled = false;
+            }
+        }
+    }
+
+    if (open5eSearchForm) {
+        open5eSearchForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            runOpen5eSearch(open5eSearchInput.value, open5eCategorySelect.value);
+        });
+    }
+
+    document.querySelectorAll(".open5e-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            const cat = chip.getAttribute("data-open5e-cat") || "all";
+            const q = chip.getAttribute("data-open5e-q") || "";
+            if (open5eCategorySelect) {
+                open5eCategorySelect.value = cat;
+            }
+            if (open5eSearchInput) {
+                open5eSearchInput.value = q;
+            }
+            runOpen5eSearch(q, cat);
+        });
+    });
+
     // Boot
     async function init() {
         clearError();
@@ -1217,5 +2306,6 @@
         }
     }
 
+    initReadAloudControls();
     init();
 })();

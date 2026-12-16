@@ -27,7 +27,10 @@
                             <span class="plot-media-title">{{ item.title }}</span>
                             {% endif %}
                         </div>
-                        <button type="button" class="remove-plot-media-btn" data-step-index="{{ step_idx }}" data-media-index="{{ loop.index0 }}" data-media-title="{{ item.title or 'this item' }}">Remove</button>
+                        <div class="plot-media-actions">
+                            <button type="button" class="edit-image-btn" data-image-target="plotMedia" data-step-index="{{ step_idx }}" data-media-index="{{ loop.index0 }}" data-image-label="{{ item.title or ('Step ' ~ (step_idx + 1) ~ ' Media') }}" data-image-url="{{ item.url }}" data-image-prompt="{{ item.prompt or '' }}" data-image-description="{{ item.description or '' }}">&#10024; Edit Image</button>
+                            <button type="button" class="remove-plot-media-btn" data-step-index="{{ step_idx }}" data-media-index="{{ loop.index0 }}" data-media-title="{{ item.title or 'this item' }}">Remove</button>
+                        </div>
                     </div>
                     {% if item.url %}
                     <div class="plot-media-frame">

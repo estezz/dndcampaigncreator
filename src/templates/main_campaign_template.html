@@ -5,12 +5,78 @@
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>{{title}}</title>
+            <link rel="icon" type="image/svg+xml" href="/favicon.svg">
             <style>
                 {% include "campaign_style.css" %}
             </style>
         </head>
-        <body>
+        <body data-campaign-id="{{ campaignId | default('', true) }}" data-campaign-owner="{{ owner | default('', true) }}">
                 {% include "campaign_html_template.html" %}
+
+                <!-- D&D Themed PDF Binding Progress Overlay -->
+                <div id="pdf-progress-overlay" class="pdf-progress-overlay" role="dialog" aria-modal="true" aria-labelledby="pdf-progress-heading" style="display: none;">
+                    <div class="pdf-progress-card">
+                        <div class="pdf-progress-corners" aria-hidden="true"></div>
+                        <div class="pdf-progress-emblem" aria-hidden="true">
+                            <svg class="pdf-rune-ring" viewBox="0 0 120 120" width="96" height="96">
+                                <circle cx="60" cy="60" r="54" fill="none" stroke="#c5a059" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.85" />
+                                <circle cx="60" cy="60" r="45" fill="none" stroke="#8b0000" stroke-width="1.2" stroke-dasharray="2 6" opacity="0.7" />
+                                <polygon points="60,4 64,12 56,12" fill="#c5a059" />
+                                <polygon points="60,116 64,108 56,108" fill="#c5a059" />
+                                <polygon points="4,60 12,64 12,56" fill="#c5a059" />
+                                <polygon points="116,60 108,64 108,56" fill="#c5a059" />
+                            </svg>
+                            <div class="pdf-wax-seal">
+                                <svg viewBox="0 0 64 64" width="46" height="46">
+                                    <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#8b0000" stroke="#f0d48a" stroke-width="2.5" />
+                                    <polygon points="32,4 48,26 16,26" fill="rgba(255,230,170,0.16)" stroke="#f0d48a" stroke-width="1.2" />
+                                    <polygon points="32,60 48,38 16,38" fill="rgba(0,0,0,0.22)" stroke="#f0d48a" stroke-width="1.2" />
+                                    <text x="32" y="37" text-anchor="middle" fill="#fff3d1" font-family="Cinzel, Georgia, serif" font-size="14" font-weight="900">20</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <h2 id="pdf-progress-heading" class="pdf-progress-title">Binding the Campaign Tome</h2>
+                        <p id="pdf-progress-campaign-name" class="pdf-progress-subtitle">&ldquo;{{ title }}&rdquo;</p>
+
+                        <div class="pdf-progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pdf-progress-bar-wrap">
+                            <div id="pdf-progress-bar-fill" class="pdf-progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="pdf-progress-status-row">
+                            <span id="pdf-progress-stage-label" class="pdf-progress-stage-label">Unrolling the Ancient Parchment&hellip;</span>
+                            <span id="pdf-progress-percent" class="pdf-progress-percent">0%</span>
+                        </div>
+
+                        <ol id="pdf-progress-steps" class="pdf-progress-steps">
+                            <li class="pdf-step-item" data-step="0">
+                                <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                                <span><strong>Unrolling the Ancient Parchment</strong> &mdash; Gathering lore, NPCs &amp; plot arcs</span>
+                            </li>
+                            <li class="pdf-step-item" data-step="1">
+                                <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                                <span><strong>Illuminating Maps &amp; Portraits</strong> &mdash; Embedding artwork &amp; regional maps</span>
+                            </li>
+                            <li class="pdf-step-item" data-step="2">
+                                <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                                <span><strong>Inscribing Character Grimoires</strong> &mdash; Laying out hero sheets &amp; spell slots</span>
+                            </li>
+                            <li class="pdf-step-item" data-step="3">
+                                <span class="pdf-step-rune" aria-hidden="true">&#10022;</span>
+                                <span><strong>Sealing the Dragon's Wax</strong> &mdash; Binding your printable PDF tome</span>
+                            </li>
+                        </ol>
+
+                        <p id="pdf-progress-tip" class="pdf-progress-tip">
+                            Scribe's Note: Each hero's character sheet is bound onto its own printable page with checkable spell slots.
+                        </p>
+
+                        <div id="pdf-progress-error-box" class="pdf-progress-error-box" style="display: none;" role="alert">
+                            <p id="pdf-progress-error-text"></p>
+                            <button type="button" id="pdf-progress-close-btn" class="pdf-progress-close-btn">Close</button>
+                        </div>
+                    </div>
+                </div>
+
                 <script>
                     {% include "campaign_javascript.js" %}      
                     </script>

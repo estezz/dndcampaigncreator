@@ -5,9 +5,11 @@ import re
 import json
 import uuid
 import shutil
+import secrets
 import logging
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 from dotenv import load_dotenv
 from flask import (
     Flask,
@@ -22,9 +24,30 @@ from flask import (
 )
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
-from campaign_generator import CampaignGenerator, safe_pdf_filename
+from auth_store import UserStore
+from campaign_generator import CampaignGenerator, extract_campaign_inputs, safe_pdf_filename
 from campaign_player import CampaignPlayEngine
+from campaign_storage import (
+    delete_campaign_storage,
+    ensure_campaign_folder,
+    extract_campaign_id_from_path,
+    get_campaign_json_path,
+    iter_saved_campaigns,
+    localize_campaign_images,
+    migrate_campaigns_to_folders,
+    resolve_campaign_image_path,
+    resolve_campaign_path,
+)
+from character_spells import (
+    SPELLCASTING_CLASSES,
+    detect_spellcasting_profile,
+    get_class_spells,
+    load_dnd_spell_lists,
+)
+from open5e_client import VALID_CATEGORIES as OPEN5E_VALID_CATEGORIES, get_open5e_client
+from open5e_rule_engine import ensure_party_rule_state
 from storyline_assistant import StorylineAssistant
+from wizard_spells import get_wizard_spells, load_wizard_spells_resource
 
 load_dotenv()
 log_dir = "./logs"
@@ -32,6 +55,22 @@ campaigns_dir = "./saved_campaigns"
 certs_dir = "./certs"
 SAFE_CAMPAIGN_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 TRUTHY_VALUES = ("1", "true", "yes", "on")
+PUBLIC_AUTH_PATHS = frozenset(
+    {
+        "/login",
+        "/register",
+        "/logout",
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/logout",
+        "/api/auth/me",
+        "/favicon.ico",
+        "/favicon.svg",
+        "/auth.css",
+        "/style.css",
+    }
+)
+PUBLIC_AUTH_PREFIXES = ("/images/",)
 
 Path(log_dir).mkdir(parents=True, exist_ok=True)
 Path(campaigns_dir).mkdir(parents=True, exist_ok=True)
@@ -72,24 +111,48 @@ def resolve_ssl_context() -> tuple[str, str] | None:
 def migrate_legacy_campaigns(
     source_dir: str = log_dir, target_dir: str = campaigns_dir
 ) -> None:
-    """Move any legacy campaign_*.json files from logs/ into saved_campaigns/ without deleting them."""
-    src_path = Path(source_dir)
-    dst_path = Path(target_dir)
-    dst_path.mkdir(parents=True, exist_ok=True)
+    """Migrate legacy campaign JSON & play session files into per-campaign folders with local images."""
+    migrate_campaigns_to_folders(
+        legacy_logs_dir=source_dir,
+        campaigns_dir=target_dir,
+    )
 
-    if not src_path.is_dir():
-        return
 
-    for item in src_path.iterdir():
-        if item.is_file() and item.name.startswith("campaign_") and item.suffix == ".json":
-            destination = dst_path / item.name
-            if destination.exists():
-                continue
-            try:
-                shutil.move(str(item), str(destination))
-                logger.debug("Migrated legacy campaign %s -> %s", item, destination)
-            except OSError as exc:
-                logger.error("Error migrating %s: %s", item, exc)
+def _load_or_create_secret_key(base_dir: Path) -> str:
+    """Return a persistent Flask secret key from env or `<base_dir>/.flask_secret_key`."""
+    env_key = os.environ.get("FLASK_SECRET_KEY", "").strip()
+    if env_key:
+        return env_key
+    base_dir.mkdir(parents=True, exist_ok=True)
+    key_file = base_dir / ".flask_secret_key"
+    if key_file.is_file():
+        try:
+            existing = key_file.read_text(encoding="utf-8").strip()
+            if existing:
+                return existing
+        except OSError:
+            pass
+    generated = secrets.token_hex(32)
+    try:
+        key_file.write_text(generated, encoding="utf-8")
+        os.chmod(key_file, 0o600)
+    except OSError:
+        pass
+    return generated
+
+
+def _safe_next_url(raw_next: str | None) -> str:
+    """Validate an internal post-login redirect target and prevent open redirects."""
+    if not isinstance(raw_next, str):
+        return "/"
+    candidate = raw_next.strip()
+    if not candidate or not candidate.startswith("/") or candidate.startswith("//"):
+        return "/"
+    if "\\" in candidate or any(ord(ch) < 32 for ch in candidate):
+        return "/"
+    if candidate.startswith(("/login", "/register", "/logout")):
+        return "/"
+    return candidate
 
 
 def create_app() -> Flask:
@@ -97,11 +160,12 @@ def create_app() -> Flask:
 
     app = Flask(__name__, template_folder="templates")
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-    app.secret_key = os.urandom(24)
-    app.permanent_session_lifetime = timedelta(
-        minutes=60
-    )  # Set session timeout to 60 minutes
+    app.secret_key = _load_or_create_secret_key(Path(campaigns_dir))
+    app.permanent_session_lifetime = timedelta(minutes=60)
     app.config["CAMPAIGNS_DIR"] = campaigns_dir
+    app.config["AUTH_REQUIRED"] = (
+        os.environ.get("DISABLE_AUTH", "").strip().lower() not in TRUTHY_VALUES
+    )
 
     https_active = is_https_enabled() or is_force_https_enabled()
     app.config["FORCE_HTTPS"] = is_force_https_enabled()
@@ -116,6 +180,25 @@ def create_app() -> Flask:
             https_url = request.url.replace("http://", "https://", 1)
             return redirect(https_url, code=301)
         return None
+
+    @app.before_request
+    def require_authentication():
+        if not app.config.get("AUTH_REQUIRED", True):
+            return None
+        path = request.path or "/"
+        if path in PUBLIC_AUTH_PATHS or any(
+            path.startswith(prefix) for prefix in PUBLIC_AUTH_PREFIXES
+        ):
+            return None
+        if _get_current_user() is not None:
+            return None
+        if path.startswith("/api/"):
+            return jsonify({"error": "Authentication required. Please log in."}), 401
+        next_target = request.full_path.rstrip("?") if request.query_string else path
+        safe_next = _safe_next_url(next_target)
+        if safe_next and safe_next != "/":
+            return redirect(f"/login?next={quote(safe_next, safe='/?=&')}")
+        return redirect("/login")
 
     @app.after_request
     def add_security_headers(response):
@@ -140,22 +223,360 @@ def create_app() -> Flask:
 app = create_app()
 
 
-def _get_campaigns_dir() -> Path:
-    """Return the resolved directory storing saved campaign JSON files."""
+def _get_campaigns_root_dir() -> Path:
+    """Return the resolved root directory storing user accounts and campaign folders."""
     configured = Path(app.config.get("CAMPAIGNS_DIR", campaigns_dir))
     configured.mkdir(parents=True, exist_ok=True)
     return configured.resolve()
 
 
-def _resolve_campaign_path(campaign_id: str) -> Path | None:
-    """Safely resolve a saved campaign ID to its JSON file path, rejecting traversal."""
-    if not isinstance(campaign_id, str) or not SAFE_CAMPAIGN_ID_RE.match(campaign_id):
+def _get_user_store() -> UserStore:
+    """Return a UserStore bound to the active campaigns root directory."""
+    return UserStore(_get_campaigns_root_dir())
+
+
+def _get_current_user() -> dict | None:
+    """Return the signed-in user's public profile if their session is valid, else None."""
+    username = session.get("auth.user")
+    if not isinstance(username, str) or not username.strip():
         return None
-    base_dir = _get_campaigns_dir()
-    candidate = (base_dir / f"{campaign_id}.json").resolve()
-    if candidate.parent != base_dir or not candidate.is_file():
+    return _get_user_store().get_user(username)
+
+
+def _get_campaigns_dir() -> Path:
+    """Return the active user's isolated campaigns directory (or root when auth is disabled)."""
+    user = _get_current_user()
+    if user is not None:
+        return _get_user_store().get_user_campaigns_dir(user["username"])
+    if not app.config.get("AUTH_REQUIRED", True):
+        return _get_campaigns_root_dir()
+    raise PermissionError("Authentication required to access campaigns.")
+
+
+FORBIDDEN_CAMPAIGN_EDIT_MSG = (
+    "Forbidden: you do not have permission to edit another user's campaign."
+)
+
+
+def _is_path_owned_by_another_user(candidate: Path) -> bool:
+    """Return True if `candidate` lies inside a different user's campaigns directory."""
+    user = _get_current_user()
+    if user is None:
+        return False
+    users_root = (_get_campaigns_root_dir() / "users").resolve()
+    try:
+        rel = candidate.resolve().relative_to(users_root)
+    except (OSError, ValueError):
+        return False
+    return bool(rel.parts) and rel.parts[0].lower() != user["username"]
+
+
+def _verify_campaign_owner(campaign_dict: dict) -> bool:
+    """Verify the signed-in user owns `campaign_dict` when an explicit `owner` is set."""
+    user = _get_current_user()
+    if user is None:
+        return not app.config.get("AUTH_REQUIRED", True)
+    owner = campaign_dict.get("owner")
+    if isinstance(owner, str) and owner.strip():
+        return owner.strip().lower() == user["username"]
+    return True
+
+
+def _resolve_active_session_campaign_path() -> Path | None:
+    """Return the active session's campaign JSON path only if it belongs to the active user."""
+    campaign_filename = session.get("campaign.id")
+    if not isinstance(campaign_filename, str) or not campaign_filename.strip():
+        return None
+    try:
+        candidate = Path(campaign_filename).resolve()
+    except OSError:
+        return None
+    if not candidate.is_file():
+        return None
+
+    user = _get_current_user()
+    if user is None and not app.config.get("AUTH_REQUIRED", True):
+        return candidate
+    try:
+        user_dir = _get_campaigns_dir().resolve()
+        candidate.relative_to(user_dir)
+    except (OSError, PermissionError, ValueError):
         return None
     return candidate
+
+
+def _resolve_campaign_path(campaign_id: str) -> Path | None:
+    """Safely resolve a saved campaign ID to its JSON file path, rejecting traversal."""
+    return resolve_campaign_path(_get_campaigns_dir(), campaign_id)
+
+
+def _resolve_owned_campaign_for_write(
+    campaign_id: str,
+) -> tuple[Path | None, dict | None, tuple | None]:
+    """Resolve a campaign by ID for write/edit/delete, returning 403 if owned by another user."""
+    campaign_path = _resolve_campaign_path(campaign_id)
+    if campaign_path is None:
+        user = _get_current_user()
+        if user is not None:
+            other_owner = _get_user_store().find_campaign_owner(campaign_id)
+            if other_owner is not None and other_owner != user["username"]:
+                return None, None, (jsonify({"error": FORBIDDEN_CAMPAIGN_EDIT_MSG}), 403)
+        return None, None, (jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404)
+
+    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
+        campaign_dict = json.load(json_file)
+
+    if not isinstance(campaign_dict, dict) or not _verify_campaign_owner(campaign_dict):
+        return None, None, (jsonify({"error": FORBIDDEN_CAMPAIGN_EDIT_MSG}), 403)
+
+    return campaign_path, campaign_dict, None
+
+
+def _resolve_session_campaign_for_edit(
+    requested_campaign_id: str | None = None,
+    missing_message: str = "Active campaign session not found. Please generate or open a campaign first.",
+) -> tuple[Path | None, dict | None, tuple | None]:
+    """Resolve and authorize the target campaign for session-based edit endpoints."""
+    explicit_id = requested_campaign_id
+    if not isinstance(explicit_id, str) or not explicit_id.strip():
+        explicit_id = request.headers.get("X-Campaign-Id")
+    if isinstance(explicit_id, str) and explicit_id.strip():
+        return _resolve_owned_campaign_for_write(explicit_id.strip())
+
+    raw_session_path = session.get("campaign.id")
+    if isinstance(raw_session_path, str) and raw_session_path.strip():
+        try:
+            raw_candidate = Path(raw_session_path).resolve()
+        except OSError:
+            raw_candidate = None
+        if raw_candidate is not None and _is_path_owned_by_another_user(raw_candidate):
+            return None, None, (jsonify({"error": FORBIDDEN_CAMPAIGN_EDIT_MSG}), 403)
+
+    campaign_path = _resolve_active_session_campaign_path()
+    if campaign_path is None:
+        return None, None, (jsonify({"error": missing_message}), 404)
+
+    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
+        campaign_dict = json.load(json_file)
+
+    if not isinstance(campaign_dict, dict) or not _verify_campaign_owner(campaign_dict):
+        return None, None, (jsonify({"error": FORBIDDEN_CAMPAIGN_EDIT_MSG}), 403)
+
+    return campaign_path, campaign_dict, None
+
+
+def _render_campaign_html_for_response(campaign_dict: dict, campaign_id: str) -> str:
+    """Render campaign HTML with embedded campaignId and owner metadata for safe client edits."""
+    render_payload = dict(campaign_dict)
+    render_payload["campaignId"] = campaign_id
+    user = _get_current_user()
+    if user is not None:
+        render_payload.setdefault("owner", user["username"])
+    return CampaignGenerator.render_campaign_html(render_payload)
+
+
+def _start_user_session(user: dict) -> None:
+    """Bind a freshly authenticated user to the Flask session."""
+    session.clear()
+    session.permanent = True
+    session["auth.user"] = user["username"]
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login_page():
+    """Render or process the D&D user sign-in page."""
+    next_url = _safe_next_url(
+        request.form.get("next") if request.method == "POST" else request.args.get("next")
+    )
+    if _get_current_user() is not None:
+        return redirect(next_url)
+
+    user_store = _get_user_store()
+    has_users = user_store.has_any_users()
+    unowned_count = user_store.count_unowned_root_campaigns() if not has_users else 0
+
+    if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        password = request.form.get("password") or ""
+        user = user_store.authenticate(username, password)
+        if user is None:
+            return (
+                render_template(
+                    "login.html",
+                    mode="login",
+                    error="Invalid username or password.",
+                    username=username,
+                    next_url=next_url,
+                    has_users=has_users,
+                    unowned_campaign_count=unowned_count,
+                ),
+                401,
+            )
+        _start_user_session(user)
+        return redirect(next_url)
+
+    return render_template(
+        "login.html",
+        mode="login",
+        error=None,
+        username="",
+        next_url=next_url,
+        has_users=has_users,
+        unowned_campaign_count=unowned_count,
+    )
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register_page():
+    """Render or process the new user registration page."""
+    next_url = _safe_next_url(
+        request.form.get("next") if request.method == "POST" else request.args.get("next")
+    )
+    if _get_current_user() is not None:
+        return redirect(next_url)
+
+    user_store = _get_user_store()
+    has_users = user_store.has_any_users()
+    unowned_count = user_store.count_unowned_root_campaigns() if not has_users else 0
+
+    if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        password = request.form.get("password") or ""
+        confirm_password = request.form.get("confirmPassword") or ""
+        if password != confirm_password:
+            return (
+                render_template(
+                    "login.html",
+                    mode="register",
+                    error="Passwords do not match.",
+                    username=username,
+                    next_url=next_url,
+                    has_users=has_users,
+                    unowned_campaign_count=unowned_count,
+                ),
+                400,
+            )
+        try:
+            user = user_store.register_user(username, password, claim_unowned=True)
+        except ValueError as exc:
+            status_code = 409 if "already exists" in str(exc).lower() else 400
+            return (
+                render_template(
+                    "login.html",
+                    mode="register",
+                    error=str(exc),
+                    username=username,
+                    next_url=next_url,
+                    has_users=has_users,
+                    unowned_campaign_count=unowned_count,
+                ),
+                status_code,
+            )
+        _start_user_session(user)
+        return redirect(next_url)
+
+    return render_template(
+        "login.html",
+        mode="register",
+        error=None,
+        username="",
+        next_url=next_url,
+        has_users=has_users,
+        unowned_campaign_count=unowned_count,
+    )
+
+
+@app.route("/logout", methods=["GET", "POST"])
+def logout_page():
+    """Clear the active user session and redirect to the login page."""
+    session.clear()
+    return redirect("/login")
+
+
+@app.route("/api/auth/me", methods=["GET"])
+def auth_me_api():
+    """Return the current authentication state and user profile."""
+    user = _get_current_user()
+    return jsonify(
+        {
+            "authenticated": user is not None,
+            "user": user,
+            "authRequired": bool(app.config.get("AUTH_REQUIRED", True)),
+        }
+    )
+
+
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register_api():
+    """Register a new user account via JSON API and sign them in."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid JSON request body."}), 400
+
+    username = payload.get("username")
+    password = payload.get("password")
+    confirm_password = payload.get("confirmPassword")
+    if confirm_password is not None and password != confirm_password:
+        return jsonify({"error": "Passwords do not match."}), 400
+
+    user_store = _get_user_store()
+    try:
+        user = user_store.register_user(username, password, claim_unowned=True)
+    except ValueError as exc:
+        status_code = 409 if "already exists" in str(exc).lower() else 400
+        return jsonify({"error": str(exc)}), status_code
+
+    _start_user_session(user)
+    return jsonify({"user": user}), 201
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login_api():
+    """Authenticate an existing user via JSON API and start their session."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Invalid JSON request body."}), 400
+
+    username = payload.get("username")
+    password = payload.get("password")
+    user = _get_user_store().authenticate(username, password)
+    if user is None:
+        return jsonify({"error": "Invalid username or password."}), 401
+
+    _start_user_session(user)
+    return jsonify({"user": user}), 200
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout_api():
+    """Log out the current user and clear their session."""
+    session.clear()
+    return jsonify({"status": "logged_out"}), 200
+
+
+def _localize_and_persist_campaign(
+    campaign_filename: str | Path,
+    campaign_dict: dict,
+    localize_images: bool = True,
+) -> str:
+    """Localize campaign images into the campaign folder, stamp owner, and persist campaign JSON."""
+    path = Path(campaign_filename)
+    campaign_id = extract_campaign_id_from_path(path)
+    user = _get_current_user()
+    if user is not None:
+        if not _verify_campaign_owner(campaign_dict):
+            raise PermissionError(FORBIDDEN_CAMPAIGN_EDIT_MSG)
+        campaign_dict["owner"] = user["username"]
+    if localize_images and SAFE_CAMPAIGN_ID_RE.match(campaign_id):
+        localize_campaign_images(
+            campaign_dict,
+            campaigns_dir=_get_campaigns_dir(),
+            campaign_id=campaign_id,
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(file=path, encoding="utf-8", mode="w") as json_file:
+        json.dump(campaign_dict, json_file, indent=4)
+    return campaign_id
 
 
 @app.route("/")
@@ -164,15 +585,28 @@ def index():
     return send_file("web/index.html")
 
 
+@app.route("/favicon.ico")
+def favicon():
+    """Serve the D&D D20 favicon for browsers requesting /favicon.ico."""
+    return send_file("web/favicon.svg", mimetype="image/svg+xml")
+
+
+@app.route("/campaigns/<campaign_id>/images/<filename>", methods=["GET"])
+def serve_campaign_image(campaign_id: str, filename: str):
+    """Serve a locally stored campaign image from `<campaigns_dir>/<campaign_id>/images/`."""
+    image_path = resolve_campaign_image_path(_get_campaigns_dir(), campaign_id, filename)
+    if image_path is None:
+        return jsonify({"error": "Campaign image not found."}), 404
+    return send_file(str(image_path))
+
+
 @app.route("/api/campaigns", methods=["GET"])
 def list_campaigns_api():
     """Return metadata for all saved campaigns sorted by most recently updated."""
     base_dir = _get_campaigns_dir()
     saved_campaigns = []
 
-    for item in base_dir.glob("*.json"):
-        if not item.is_file() or not SAFE_CAMPAIGN_ID_RE.match(item.stem):
-            continue
+    for campaign_id, item in iter_saved_campaigns(base_dir):
         try:
             with open(file=item, encoding="utf-8", mode="r") as json_file:
                 data = json.load(json_file)
@@ -183,7 +617,7 @@ def list_campaigns_api():
             steps = data.get("mainPlotSteps")
             saved_campaigns.append(
                 {
-                    "id": item.stem,
+                    "id": campaign_id,
                     "title": data.get("title") or "Untitled Campaign",
                     "setting": data.get("setting") or "",
                     "partySize": data.get("partySize"),
@@ -213,7 +647,7 @@ def open_campaign_page(campaign_id: str):
     session.permanent = True
     session["campaign.id"] = str(campaign_path)
 
-    return CampaignGenerator.render_campaign_html(campaign_dict)
+    return _render_campaign_html_for_response(campaign_dict, campaign_id)
 
 
 def _build_pdf_response(campaign_dict: dict):
@@ -222,6 +656,7 @@ def _build_pdf_response(campaign_dict: dict):
     pdf_bytes = CampaignGenerator.render_campaign_pdf(
         campaign_dict,
         fetch_remote_images=fetch_remote,
+        campaigns_dir=_get_campaigns_dir(),
     )
     filename = safe_pdf_filename(campaign_dict.get("title"))
     response = make_response(pdf_bytes, 200)
@@ -246,8 +681,8 @@ def download_saved_campaign_pdf(campaign_id: str):
 @app.route("/api/campaign/download/pdf", methods=["GET"])
 def download_active_campaign_pdf_api():
     """Download the currently open session campaign as a styled PDF."""
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
+    campaign_filename = _resolve_active_session_campaign_path()
+    if campaign_filename is None:
         return (
             jsonify(
                 {
@@ -265,13 +700,12 @@ def download_active_campaign_pdf_api():
 
 @app.route("/api/campaigns/<campaign_id>", methods=["DELETE"])
 def delete_campaign_api(campaign_id: str):
-    """Delete a saved campaign JSON file."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
-        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+    """Delete a saved campaign folder and all of its stored resources."""
+    campaign_path, _campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None:
+        return err_resp
 
-    campaign_path.unlink()
-    CampaignPlayEngine(_get_campaigns_dir()).delete_session(campaign_id)
+    delete_campaign_storage(_get_campaigns_dir(), campaign_id)
     if session.get("campaign.id") == str(campaign_path):
         session.pop("campaign.id", None)
 
@@ -297,15 +731,66 @@ def generate_campaign_api():
     campaign = campaign_generator.generate_campaign(campaign_input)
 
     campaign_id = f"campaign_{uuid.uuid4()}"
-    campaign_filename = str(_get_campaigns_dir() / f"{campaign_id}.json")
+    base_dir = _get_campaigns_dir()
+    ensure_campaign_folder(base_dir, campaign_id)
+    campaign_filename = str(get_campaign_json_path(base_dir, campaign_id))
     session.permanent = True
     session["campaign.id"] = campaign_filename
 
-    # save the campaign to a file
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign.json, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, campaign.json)
+    rendered_html = _render_campaign_html_for_response(campaign.json, campaign_id)
 
-    response = make_response(campaign.html, 200)
+    response = make_response(rendered_html, 200)
+    response.headers["X-Campaign-Id"] = campaign_id
+    return response
+
+
+@app.route("/api/campaigns/<campaign_id>/inputs", methods=["GET"])
+def get_campaign_inputs_api(campaign_id: str):
+    """Return the original or derived starting inputs for a saved campaign."""
+    campaign_path = _resolve_campaign_path(campaign_id)
+    if campaign_path is None:
+        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+
+    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
+        campaign_dict = json.load(json_file)
+
+    return jsonify(
+        {
+            "campaignId": campaign_id,
+            "title": campaign_dict.get("title") or campaign_id,
+            "inputs": extract_campaign_inputs(campaign_dict),
+        }
+    )
+
+
+@app.route("/api/campaigns/<campaign_id>/update-inputs", methods=["POST"])
+def update_campaign_inputs_api(campaign_id: str):
+    """Update an existing saved campaign in place from modified starting inputs."""
+    campaign_path, existing_campaign, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None or existing_campaign is None:
+        return err_resp
+
+    campaign_input = request.get_json(silent=True)
+    if not isinstance(campaign_input, dict) or not campaign_input:
+        return jsonify({"error": "Invalid request"}), 400
+
+    campaign_generator = CampaignGenerator()
+    try:
+        campaign = campaign_generator.update_campaign_from_inputs(
+            campaign_json=existing_campaign,
+            parameter_dict=campaign_input,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    session.permanent = True
+    session["campaign.id"] = str(campaign_path)
+
+    _localize_and_persist_campaign(campaign_path, campaign.json)
+    rendered_html = _render_campaign_html_for_response(campaign.json, campaign_id)
+
+    response = make_response(rendered_html, 200)
     response.headers["X-Campaign-Id"] = campaign_id
     return response
 
@@ -327,30 +812,21 @@ def edit_campaign_api():
     if not isinstance(prompt, str) or not prompt.strip():
         return jsonify({"error": "Edit prompt is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+        missing_message="Active campaign session not found. Please generate a campaign first.",
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     logger.debug("loaded the campaign from file")
     campaign_generator = CampaignGenerator()
-    campaign_text = campaign_generator.edit_campaign_text(
+    campaign_generator.edit_campaign_text(
         prompt.strip(), element_id, campaign_dict
     )
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign_generator.campaign.json, json_file, indent=4)
-
-    return campaign_text
+    _localize_and_persist_campaign(campaign_filename, campaign_generator.campaign.json)
+    return CampaignGenerator.render_section_html(element_id, campaign_generator.campaign.json)
 
 
 @app.route("/api/campaign/section/<element_id>", methods=["GET"])
@@ -359,19 +835,9 @@ def get_campaign_section_api(element_id: str):
     if element_id not in CampaignGenerator.EDITABLE_SECTIONS:
         return jsonify({"error": f"Invalid section ID: {element_id}"}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit()
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     section_payload = CampaignGenerator.get_section_data(element_id, campaign_dict)
     return jsonify(section_payload), 200
@@ -394,19 +860,11 @@ def manual_edit_campaign_api():
     if not isinstance(section_data, dict):
         return jsonify({"error": "Section data object is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     try:
         if regenerate_images:
@@ -427,10 +885,9 @@ def manual_edit_campaign_api():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(updated_campaign, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, updated_campaign)
 
-    return section_html
+    return CampaignGenerator.render_section_html(element_id, updated_campaign)
 
 
 @app.route("/api/mainplot/subsection", methods=["POST"])
@@ -462,19 +919,12 @@ def add_mainplot_subsection_api():
         if not isinstance(prompt, str) or not prompt.strip():
             return jsonify({"error": "Subsection AI prompt is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+        missing_message="Active campaign session not found. Please generate a campaign first.",
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     campaign_generator = CampaignGenerator()
     try:
@@ -489,8 +939,9 @@ def add_mainplot_subsection_api():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign_generator.campaign.json, json_file, indent=4)
+    _localize_and_persist_campaign(
+        campaign_filename, campaign_generator.campaign.json, localize_images=False
+    )
 
     return section_html
 
@@ -532,19 +983,12 @@ def edit_mainplot_item_api():
         if not isinstance(prompt, str) or not prompt.strip():
             return jsonify({"error": "AI edit prompt is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+        missing_message="Active campaign session not found. Please generate a campaign first.",
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     campaign_generator = CampaignGenerator()
     try:
@@ -560,8 +1004,9 @@ def edit_mainplot_item_api():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign_generator.campaign.json, json_file, indent=4)
+    _localize_and_persist_campaign(
+        campaign_filename, campaign_generator.campaign.json, localize_images=False
+    )
 
     return section_html
 
@@ -595,23 +1040,15 @@ def add_mainplot_media_api():
     if mode == "url" and (not isinstance(url, str) or not url.strip()):
         return jsonify({"error": "Image URL is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     campaign_generator = CampaignGenerator()
     try:
-        section_html = campaign_generator.add_plot_media(
+        campaign_generator.add_plot_media(
             step_index=step_index,
             campaign_json=campaign_dict,
             kind=kind,
@@ -624,10 +1061,9 @@ def add_mainplot_media_api():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign_generator.campaign.json, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, campaign_generator.campaign.json)
 
-    return section_html
+    return CampaignGenerator.render_section_html("mainplot", campaign_generator.campaign.json)
 
 
 @app.route("/api/mainplot/media", methods=["DELETE"])
@@ -644,22 +1080,14 @@ def remove_mainplot_media_api():
     if isinstance(media_index, bool) or not isinstance(media_index, int) or media_index < 0:
         return jsonify({"error": "A valid non-negative integer mediaIndex is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     try:
-        updated_campaign, section_html = CampaignGenerator.remove_plot_media(
+        updated_campaign, _section_html = CampaignGenerator.remove_plot_media(
             step_index=step_index,
             media_index=media_index,
             campaign_json=campaign_dict,
@@ -667,10 +1095,9 @@ def remove_mainplot_media_api():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(updated_campaign, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, updated_campaign, localize_images=False)
 
-    return section_html
+    return CampaignGenerator.render_section_html("mainplot", updated_campaign)
 
 
 @app.route("/api/campaign/consistency/check", methods=["POST"])
@@ -684,19 +1111,11 @@ def check_campaign_consistency_api():
     if focus_note is not None and not isinstance(focus_note, str):
         return jsonify({"error": "focusNote must be a string."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId") if isinstance(input_json, dict) else None,
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     campaign_generator = CampaignGenerator()
     report = campaign_generator.analyze_story_inconsistencies(
@@ -721,19 +1140,11 @@ def rectify_campaign_consistency_api():
     if guidance is not None and not isinstance(guidance, str):
         return jsonify({"error": "guidance must be a string."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     campaign_generator = CampaignGenerator()
     try:
@@ -745,8 +1156,13 @@ def rectify_campaign_consistency_api():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign_generator.campaign.json, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, campaign_generator.campaign.json)
+    if isinstance(result.get("sections"), dict):
+        for sec_id in list(result["sections"].keys()):
+            if sec_id in CampaignGenerator.EDITABLE_SECTIONS:
+                result["sections"][sec_id] = CampaignGenerator.render_section_html(
+                    sec_id, campaign_generator.campaign.json
+                )
 
     return jsonify(result), 200
 
@@ -766,51 +1182,32 @@ def sync_player_characters_api():
     ):
         return jsonify({"error": "partySize must be an integer between 1 and 10."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId") if isinstance(input_json, dict) else None,
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     campaign_generator = CampaignGenerator()
     try:
-        section_html = campaign_generator.sync_party_character_sheets(
+        campaign_generator.sync_party_character_sheets(
             campaign_json=campaign_dict,
             target_party_size=party_size,
         )
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(campaign_generator.campaign.json, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, campaign_generator.campaign.json)
 
-    return section_html
+    return CampaignGenerator.render_section_html("player_characters", campaign_generator.campaign.json)
 
 
 @app.route("/api/campaign/player-characters/<int:character_index>", methods=["GET"])
 def get_player_character_api(character_index: int):
     """Return the current structured JSON data for a single Player Character."""
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit()
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     try:
         payload = CampaignGenerator.get_player_character_data(character_index, campaign_dict)
@@ -840,19 +1237,11 @@ def edit_player_character_api(character_index: int):
     if mode == "ai" and (not isinstance(prompt, str) or not prompt.strip()):
         return jsonify({"error": "AI edit prompt is required."}), 400
 
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
-        return (
-            jsonify(
-                {
-                    "error": "Active campaign session not found. Please generate or open a campaign first."
-                }
-            ),
-            404,
-        )
-
-    with open(file=campaign_filename, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
 
     try:
         if mode == "manual" and not regenerate_image:
@@ -877,19 +1266,18 @@ def edit_player_character_api(character_index: int):
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    with open(file=campaign_filename, encoding="utf-8", mode="w") as json_file:
-        json.dump(updated_campaign, json_file, indent=4)
+    _localize_and_persist_campaign(campaign_filename, updated_campaign)
 
-    return section_html
+    return CampaignGenerator.render_section_html("player_characters", updated_campaign)
 
 
 @app.route("/play", methods=["GET"])
 def play_active_campaign():
     """Redirect the currently open session campaign to its interactive Play view."""
-    campaign_filename = session.get("campaign.id")
-    if not campaign_filename or not os.path.isfile(campaign_filename):
+    campaign_filename = _resolve_active_session_campaign_path()
+    if campaign_filename is None:
         return render_template("404.html"), 404
-    campaign_id = Path(campaign_filename).stem
+    campaign_id = extract_campaign_id_from_path(campaign_filename)
     if not SAFE_CAMPAIGN_ID_RE.match(campaign_id):
         return render_template("404.html"), 404
     return redirect(f"/campaigns/{campaign_id}/play", code=302)
@@ -912,6 +1300,7 @@ def play_saved_campaign(campaign_id: str):
         campaign_id=campaign_id,
         campaign_title=campaign_dict.get("title") or campaign_id,
         campaign_setting=campaign_dict.get("setting") or "",
+        current_user=_get_current_user(),
     )
 
 
@@ -927,6 +1316,8 @@ def get_play_state_api(campaign_id: str):
 
     engine = CampaignPlayEngine(_get_campaigns_dir())
     play_state = engine.load_session(campaign_id)
+    if play_state is not None:
+        ensure_party_rule_state(play_state, campaign_dict)
     return jsonify(
         {
             "campaignId": campaign_id,
@@ -939,9 +1330,9 @@ def get_play_state_api(campaign_id: str):
 @app.route("/api/campaigns/<campaign_id>/play/start", methods=["POST"])
 def start_play_session_api(campaign_id: str):
     """Start or restart an interactive play session with a chosen player character."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
-        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None or campaign_dict is None:
+        return err_resp
 
     input_json = request.get_json(silent=True)
     if input_json is None:
@@ -952,9 +1343,6 @@ def start_play_session_api(campaign_id: str):
     player_idx = input_json.get("playerCharacterIndex", 0)
     if isinstance(player_idx, bool) or not isinstance(player_idx, int) or player_idx < 0:
         return jsonify({"error": "playerCharacterIndex must be a non-negative integer."}), 400
-
-    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
 
     engine = CampaignPlayEngine(_get_campaigns_dir())
     try:
@@ -972,9 +1360,9 @@ def start_play_session_api(campaign_id: str):
 @app.route("/api/campaigns/<campaign_id>/play/action", methods=["POST"])
 def play_action_api(campaign_id: str):
     """Send a player action (and optional dice roll) to the AI Dungeon Master."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
-        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None or campaign_dict is None:
+        return err_resp
 
     input_json = request.get_json(silent=True)
     if not isinstance(input_json, dict):
@@ -986,9 +1374,6 @@ def play_action_api(campaign_id: str):
     roll_result = input_json.get("rollResult")
     if roll_result is not None and not isinstance(roll_result, dict):
         return jsonify({"error": "rollResult must be an object or null."}), 400
-
-    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
 
     engine = CampaignPlayEngine(_get_campaigns_dir())
     try:
@@ -1007,9 +1392,9 @@ def play_action_api(campaign_id: str):
 @app.route("/api/campaigns/<campaign_id>/play/roll", methods=["POST"])
 def play_roll_dice_api(campaign_id: str):
     """Roll a D&D dice expression and store it in the campaign's play history."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
-        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+    campaign_path, _campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None:
+        return err_resp
 
     input_json = request.get_json(silent=True)
     if not isinstance(input_json, dict):
@@ -1042,9 +1427,9 @@ def play_roll_dice_api(campaign_id: str):
 @app.route("/api/campaigns/<campaign_id>/play/tabletop", methods=["POST"])
 def play_tabletop_api(campaign_id: str):
     """Update live tabletop state (combat tracker, HP, conditions, plot progress, notes)."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
-        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None or campaign_dict is None:
+        return err_resp
 
     input_json = request.get_json(silent=True)
     if not isinstance(input_json, dict):
@@ -1059,9 +1444,6 @@ def play_tabletop_api(campaign_id: str):
         payload = {}
     if not isinstance(payload, dict):
         return jsonify({"error": "payload must be an object."}), 400
-
-    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
 
     engine = CampaignPlayEngine(_get_campaigns_dir())
     try:
@@ -1107,6 +1489,297 @@ def brainstorm_storyline_api():
         return jsonify({"error": str(exc)}), 400
 
     return jsonify(result)
+
+
+@app.route("/api/campaign/image/edit", methods=["POST"])
+def edit_campaign_image_api():
+    """Edit or regenerate any campaign image using AI and persist the updated campaign."""
+    input_json = request.get_json(silent=True)
+    if not isinstance(input_json, dict):
+        return jsonify({"error": "Invalid JSON request body."}), 400
+
+    target_type = input_json.get("targetType")
+    if not isinstance(target_type, str) or not target_type.strip():
+        return jsonify({"error": "targetType is required."}), 400
+
+    instruction = input_json.get("instruction")
+    if not isinstance(instruction, str) or not instruction.strip():
+        return jsonify({"error": "Please describe how you want the AI to edit this image."}), 400
+
+    mode = input_json.get("mode", "edit")
+    if mode not in ("edit", "regenerate"):
+        return jsonify({"error": f"Invalid mode: {mode}. Expected 'edit' or 'regenerate'."}), 400
+
+    aspect_ratio = str(input_json.get("aspectRatio", "auto") or "auto").strip().lower()
+    if aspect_ratio not in ("auto", "square", "landscape", "panoramic", "portrait"):
+        return jsonify({"error": f"Invalid aspectRatio: {aspect_ratio}."}), 400
+
+    raw_strength = input_json.get("strength", 0.65)
+    try:
+        if isinstance(raw_strength, bool):
+            raise ValueError("strength cannot be boolean")
+        strength = float(raw_strength)
+    except (TypeError, ValueError):
+        return jsonify({"error": "strength must be a number between 0.25 and 0.95."}), 400
+
+    def _optional_int(field_name: str) -> int | None:
+        val = input_json.get(field_name)
+        if val is None or val == "":
+            return None
+        if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+            raise ValueError(f"{field_name} must be a non-negative integer.")
+        return val
+
+    try:
+        item_index = _optional_int("itemIndex")
+        step_index = _optional_int("stepIndex")
+        media_index = _optional_int("mediaIndex")
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    campaign_filename, campaign_dict, err_resp = _resolve_session_campaign_for_edit(
+        requested_campaign_id=input_json.get("campaignId"),
+    )
+    if err_resp is not None or campaign_filename is None or campaign_dict is None:
+        return err_resp
+
+    campaign_generator = CampaignGenerator()
+    try:
+        result = campaign_generator.edit_campaign_image(
+            campaign_json=campaign_dict,
+            target_type=target_type.strip(),
+            instruction=instruction,
+            mode=mode,
+            strength=strength,
+            item_index=item_index,
+            step_index=step_index,
+            media_index=media_index,
+            aspect_ratio=aspect_ratio,
+            campaigns_dir=_get_campaigns_dir(),
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    _localize_and_persist_campaign(campaign_filename, campaign_generator.campaign.json)
+    sec_id = result.get("sectionId")
+    if sec_id in CampaignGenerator.EDITABLE_SECTIONS:
+        result["sectionHtml"] = CampaignGenerator.render_section_html(
+            sec_id, campaign_generator.campaign.json
+        )
+        _, localized_target, _ = CampaignGenerator._resolve_image_target(
+            campaign_generator.campaign.json,
+            target_type=target_type.strip(),
+            item_index=item_index,
+            step_index=step_index,
+            media_index=media_index,
+        )
+        if isinstance(result.get("image"), dict) and localized_target.get("url"):
+            result["image"]["url"] = localized_target["url"]
+
+    return jsonify(result)
+
+
+@app.route("/api/resources/wizard-spells", methods=["GET"])
+def wizard_spells_resource_api():
+    """Return the official D&D 5e Wizard spells resource, with optional filters."""
+    def _parse_query_int(param_name: str, min_val: int, max_val: int) -> int | None:
+        raw = request.args.get(param_name)
+        if raw is None or raw == "":
+            return None
+        try:
+            val = int(raw)
+        except ValueError as exc:
+            raise ValueError(f"{param_name} must be an integer.") from exc
+        if val < min_val or val > max_val:
+            raise ValueError(f"{param_name} must be between {min_val} and {max_val}.")
+        return val
+
+    try:
+        level = _parse_query_int("level", 0, 9)
+        max_level = _parse_query_int("maxLevel", 0, 9)
+        character_level = _parse_query_int("characterLevel", 1, 20)
+        school = request.args.get("school")
+        ritual_only = request.args.get("ritual", "").strip().lower() in TRUTHY_VALUES
+        search = request.args.get("q")
+        spells = get_wizard_spells(
+            level=level,
+            max_level=max_level,
+            character_level=character_level,
+            school=school,
+            ritual_only=ritual_only,
+            search=search,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    resource = load_wizard_spells_resource()
+    return jsonify(
+        {
+            "class": resource.get("class", "Wizard"),
+            "edition": resource.get("edition", "D&D 5e"),
+            "source": resource.get("source", ""),
+            "count": len(spells),
+            "spells": spells,
+        }
+    )
+
+
+def _parse_open5e_int_param(param_name: str, min_val: int, max_val: int, default: int | None = None) -> int | None:
+    """Parse an optional bounded integer query parameter for Open5e API routes."""
+    raw = request.args.get(param_name)
+    if raw is None or raw == "":
+        return default
+    try:
+        val = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{param_name} must be an integer.") from exc
+    if val < min_val or val > max_val:
+        raise ValueError(f"{param_name} must be between {min_val} and {max_val}.")
+    return val
+
+
+@app.route("/api/rules/open5e/search", methods=["GET"])
+def open5e_rules_search_api():
+    """Search D&D 5e rules, spells, monsters, conditions, and items via Open5e (https://open5e.com/)."""
+    query = request.args.get("q", "")
+    category = (request.args.get("category") or "all").strip().lower()
+    if category != "all" and category not in OPEN5E_VALID_CATEGORIES:
+        return (
+            jsonify(
+                {
+                    "error": (
+                        f"Unsupported category '{category}'. "
+                        f"Valid options: all, {', '.join(OPEN5E_VALID_CATEGORIES)}."
+                    )
+                }
+            ),
+            400,
+        )
+    try:
+        limit = _parse_open5e_int_param("limit", 1, 25, default=10) or 10
+        result = get_open5e_client().search(query=query, category=category, limit=limit)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(result)
+
+
+@app.route("/api/rules/open5e/<category>", methods=["GET"])
+def open5e_rules_category_api(category: str):
+    """Query a specific Open5e 5e category (spells, monsters, magicitems, conditions, sections, classes, races)."""
+    clean_cat = category.strip().lower()
+    if clean_cat not in OPEN5E_VALID_CATEGORIES:
+        return (
+            jsonify(
+                {
+                    "error": (
+                        f"Unsupported Open5e category '{category}'. "
+                        f"Choose from: {', '.join(OPEN5E_VALID_CATEGORIES)}."
+                    )
+                }
+            ),
+            400,
+        )
+    try:
+        limit = _parse_open5e_int_param("limit", 1, 25, default=10) or 10
+        level = _parse_open5e_int_param("level", 0, 9, default=None)
+        query = request.args.get("q", "")
+        cr = request.args.get("cr")
+        result = get_open5e_client().query_category(
+            category=clean_cat,
+            query=query,
+            limit=limit,
+            level=level,
+            cr=cr,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(result)
+
+
+@app.route("/api/resources/spell-lists", methods=["GET"])
+def dnd_spell_lists_resource_api():
+    """Return official DnD_SpellLists_1.0 spells for any PHB spellcasting class, with optional filters."""
+    class_name = request.args.get("class")
+    resource = load_dnd_spell_lists()
+
+    if not class_name or not class_name.strip():
+        summary = {
+            cls: len((resource.get("classes") or {}).get(cls) or [])
+            for cls in SPELLCASTING_CLASSES
+        }
+        return jsonify(
+            {
+                "edition": resource.get("edition", "D&D 5e"),
+                "source": resource.get("source", ""),
+                "classes": summary,
+            }
+        )
+
+    try:
+        level = _parse_open5e_int_param("level", 0, 9, default=None)
+        max_level = _parse_open5e_int_param("maxLevel", 0, 9, default=None)
+        character_level = _parse_open5e_int_param("characterLevel", 1, 20, default=None)
+        school = request.args.get("school")
+        ritual_only = request.args.get("ritual", "").strip().lower() in TRUTHY_VALUES
+        search = request.args.get("q")
+        spells = get_class_spells(
+            class_name=class_name,
+            level=level,
+            max_level=max_level,
+            character_level=character_level,
+            school=school,
+            ritual_only=ritual_only,
+            search=search,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    return jsonify(
+        {
+            "class": class_name.strip(),
+            "edition": resource.get("edition", "D&D 5e"),
+            "source": resource.get("source", ""),
+            "count": len(spells),
+            "spells": spells,
+        }
+    )
+
+
+@app.route("/api/rules/character-spells", methods=["GET"])
+def character_creation_spell_rules_api():
+    """Return Open5e 5e creation spellcasting rules + legal DnD_SpellLists_1.0 spells for a class & level."""
+    class_name = (request.args.get("class") or "").strip()
+    if not class_name:
+        return jsonify({"error": "Query parameter 'class' is required."}), 400
+    try:
+        level = _parse_open5e_int_param("level", 1, 20, default=1) or 1
+        stats: dict[str, int] = {}
+        for param, stat_key in (("int", "Int"), ("wis", "Wis"), ("cha", "Cha")):
+            val = _parse_open5e_int_param(param, 1, 30, default=None)
+            if val is not None:
+                stats[stat_key] = val
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    profile = detect_spellcasting_profile(
+        character_class=class_name,
+        level=level,
+        stats=stats,
+        open5e_client=get_open5e_client(),
+    )
+    legal_spells = (
+        get_class_spells(profile["canonicalClass"], character_level=level)
+        if profile["isSpellcaster"]
+        else []
+    )
+    return jsonify(
+        {
+            "profile": profile,
+            "legalSpellCount": len(legal_spells),
+            "legalSpells": legal_spells,
+            "spellListSource": load_dnd_spell_lists().get("source", ""),
+        }
+    )
 
 
 @app.route("/<path:path>")

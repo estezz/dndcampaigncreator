@@ -217,3 +217,100 @@
         </form>
     </div>
 </div>
+
+<!-- AI Image Editor Modal (all campaign images, maps, and portraits) -->
+<div id="editImageModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editImageModalTitle" aria-hidden="true">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="editImageModalTitle">&#10024; Edit Image with AI</h3>
+            <button type="button" id="closeEditImageModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <div class="subsection-mode-toggle" role="tablist" aria-label="Image edit mode">
+            <button type="button" class="mode-tab edit-image-mode-tab active" data-edit-image-mode="edit" role="tab" aria-selected="true">Edit Existing Image</button>
+            <button type="button" class="mode-tab edit-image-mode-tab" data-edit-image-mode="regenerate" role="tab" aria-selected="false">Regenerate Fresh</button>
+        </div>
+        <form id="editImageForm" novalidate>
+            <input type="hidden" id="editImageTargetType" name="targetType" />
+            <input type="hidden" id="editImageItemIndex" name="itemIndex" />
+            <input type="hidden" id="editImageStepIndex" name="stepIndex" />
+            <input type="hidden" id="editImageMediaIndex" name="mediaIndex" />
+            <input type="hidden" id="editImageMode" name="mode" value="edit" />
+
+            <div id="editImagePreviewWrap" class="image-edit-preview-wrap" style="display: none;">
+                <img id="editImagePreview" class="image-edit-preview" src="" alt="Current image preview" />
+                <div class="image-edit-current-meta">
+                    <span class="image-edit-meta-label">Current Visual Description:</span>
+                    <p id="editImageCurrentDesc" class="image-edit-current-desc"></p>
+                </div>
+            </div>
+
+            <label for="editImageInstruction" class="modal-label">Describe how you want the AI to edit this image:</label>
+            <textarea id="editImageInstruction" name="instruction" rows="3" placeholder="e.g., Make it stormy nighttime with glowing arcane runes, add a tattered red cloak, or switch to hand-drawn parchment map style..."></textarea>
+
+            <div class="image-edit-controls-grid">
+                <div id="editImageStrengthRow" class="image-edit-strength-row">
+                    <label for="editImageStrength" class="modal-label">Edit Strength: <span id="editImageStrengthLabel">Balanced (0.65)</span></label>
+                    <input type="range" id="editImageStrength" min="0.25" max="0.95" step="0.05" value="0.65" />
+                </div>
+
+                <div class="image-edit-strength-row">
+                    <label for="editImageAspectRatio" class="modal-label">Aspect Ratio:</label>
+                    <select id="editImageAspectRatio" name="aspectRatio" class="modal-input">
+                        <option value="auto" selected>Auto (from prompt)</option>
+                        <option value="square">Square (1:1)</option>
+                        <option value="landscape">Wide Landscape (16:9)</option>
+                        <option value="panoramic">Ultra-Wide (3:1)</option>
+                        <option value="portrait">Tall Portrait (9:16)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="editImageError" class="edit-error" role="alert" style="display: none;"></div>
+            <div id="editImageStatus" class="edit-status" aria-live="polite" style="display: none;">Editing image with AI...</div>
+            <div class="modal-actions">
+                <button type="button" id="cancelEditImage" class="modal-btn modal-btn-secondary">Cancel</button>
+                <button type="submit" id="submitEditImage" class="modal-btn modal-btn-primary">Apply AI Edit</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Open5e D&D 5e Rules & Reference Lookup Modal -->
+<div id="rulesLookupModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="rulesLookupModalTitle" aria-hidden="true">
+    <div class="modal-content rules-lookup-modal-content">
+        <div class="modal-header">
+            <h3 id="rulesLookupModalTitle">&#128214; D&amp;D 5e Rules &amp; Reference (Open5e)</h3>
+            <button type="button" id="closeRulesLookupModal" class="close" aria-label="Close">&times;</button>
+        </div>
+        <p class="rules-lookup-subtitle">
+            Search official 5e rules, spells, monsters, conditions, magic items, classes, and races powered by
+            <a href="https://open5e.com/" target="_blank" rel="noopener noreferrer">Open5e &#8599;</a>.
+        </p>
+        <form id="rulesLookupForm" class="rules-lookup-form" novalidate>
+            <input type="text" id="rulesLookupQuery" class="modal-input" placeholder="e.g., Fireball, Poisoned, Goblin, Concentration, Bag of Holding..." aria-label="Search 5e rules on Open5e" />
+            <select id="rulesLookupCategory" class="modal-input rules-lookup-category" aria-label="Category">
+                <option value="all">All Categories</option>
+                <option value="sections">Core Rules</option>
+                <option value="spells">Spells</option>
+                <option value="monsters">Monsters</option>
+                <option value="conditions">Conditions</option>
+                <option value="magicitems">Magic Items</option>
+                <option value="classes">Classes</option>
+                <option value="races">Races</option>
+            </select>
+            <button type="submit" id="rulesLookupSubmit" class="modal-btn modal-btn-primary">Search</button>
+        </form>
+        <div class="rules-quick-pills" aria-label="Quick lookups">
+            <button type="button" class="rules-quick-pill" data-rules-cat="conditions" data-rules-q="">Conditions</button>
+            <button type="button" class="rules-quick-pill" data-rules-cat="sections" data-rules-q="combat">Combat Actions</button>
+            <button type="button" class="rules-quick-pill" data-rules-cat="sections" data-rules-q="spellcasting">Spellcasting</button>
+            <button type="button" class="rules-quick-pill" data-rules-cat="sections" data-rules-q="resting">Resting</button>
+            <button type="button" class="rules-quick-pill" data-rules-cat="spells" data-rules-q="fireball">Fireball</button>
+            <button type="button" class="rules-quick-pill" data-rules-cat="monsters" data-rules-q="goblin">Goblin</button>
+            <button type="button" class="rules-quick-pill" data-rules-cat="magicitems" data-rules-q="bag of holding">Bag of Holding</button>
+        </div>
+        <div id="rulesLookupStatus" class="edit-status" aria-live="polite" style="display: none;"></div>
+        <div id="rulesLookupError" class="edit-error" role="alert" style="display: none;"></div>
+        <div id="rulesLookupResults" class="rules-lookup-results"></div>
+    </div>
+</div>

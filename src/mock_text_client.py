@@ -48,6 +48,20 @@ STORYLINE_BRAINSTORM_MARKER = (
 )
 STORYLINE_DM_MSG_RE = re.compile(r"^LATEST DM MESSAGE:\s*(.+)$", re.MULTILINE)
 STORYLINE_SETTING_RE = re.compile(r"^- Setting:\s*(.+)$", re.MULTILINE)
+UPDATE_CAMPAIGN_INPUTS_MARKER = (
+    "Update this existing D&D 5e campaign in place based on revised starting inputs."
+)
+UPDATE_INPUT_SETTING_RE = re.compile(r"^- Campaign Setting:\s*(.+)$", re.MULTILINE)
+UPDATE_INPUT_PARTY_RE = re.compile(r"^- Party Size:\s*(\d+)", re.MULTILINE)
+UPDATE_INPUT_LEVEL_RE = re.compile(r"^- Character Level:\s*(\d+)", re.MULTILINE)
+UPDATE_INPUT_SESSIONS_RE = re.compile(r"^- Number of Sessions:\s*(\d+)", re.MULTILINE)
+UPDATE_INPUT_STORY_RE = re.compile(r"^- Story Line:\s*(.+)$", re.MULTILINE)
+IMAGE_EDIT_PROMPT_MARKER = (
+    "Refine this D&D campaign image prompt based on the Dungeon Master's visual edit instruction."
+)
+IMAGE_EDIT_CURRENT_PROMPT_RE = re.compile(r"^Current Prompt:\s*(.+)$", re.MULTILINE)
+IMAGE_EDIT_REQUEST_RE = re.compile(r"^User Visual Edit Request:\s*(.+)$", re.MULTILINE)
+IMAGE_EDIT_SUBJECT_RE = re.compile(r"^Image Subject:\s*(.+)$", re.MULTILINE)
 IMAGE_CHANGE_KEYWORDS = ("image", "picture", "art", "visual", "portrait", "illustration", "redraw")
 
 MOCK_PARTY_ARCHETYPES = [
@@ -69,6 +83,14 @@ class MockTextClient(TextGenerationInterface):
 
     def generate_text(self, prompt, schema=None):
         """Return static campaign JSON for generation, or simulate section/consistency edits offline."""
+        if isinstance(prompt, str) and IMAGE_EDIT_PROMPT_MARKER in prompt:
+            return json.dumps(self._simulate_image_edit_prompt(prompt))
+
+        if isinstance(prompt, str) and UPDATE_CAMPAIGN_INPUTS_MARKER in prompt:
+            updated = self._simulate_update_campaign_inputs(prompt)
+            if updated is not None:
+                return json.dumps(updated)
+
         if isinstance(prompt, str) and STORYLINE_BRAINSTORM_MARKER in prompt:
             return json.dumps(self._simulate_storyline_brainstorm(prompt))
 
@@ -568,6 +590,11 @@ class MockTextClient(TextGenerationInterface):
                 "hpChanges": [],
                 "advanceToStepIndex": None,
                 "triggerEncounterMonsters": [],
+                "sceneImagePrompt": (
+                    f"Wide fantasy illustration of {player_name} and their adventuring party standing "
+                    f"at the misty threshold of {campaign_title}, dramatic twilight lighting, atmospheric "
+                    f"shadows and torchlight along an ancient path."
+                ),
             }
 
         latest_action = action_match.group(1).strip()
@@ -598,6 +625,11 @@ class MockTextClient(TextGenerationInterface):
             "hpChanges": [],
             "advanceToStepIndex": None,
             "triggerEncounterMonsters": [],
+            "sceneImagePrompt": (
+                f"Cinematic D&D fantasy scene in {campaign_title} as {player_name} acts: "
+                f"{latest_action[:140]}. Dramatic lighting, party companions alert in the background, "
+                f"rich environmental detail."
+            ),
         }
 
     def _simulate_storyline_brainstorm(self, prompt: str) -> dict:
@@ -630,4 +662,77 @@ class MockTextClient(TextGenerationInterface):
                 "Keep the tone darker with gothic horror elements",
             ],
             "suggestedSetting": suggested_setting,
+        }
+
+    def _simulate_update_campaign_inputs(self, prompt: str) -> dict | None:
+        """Simulate updating an existing campaign in place when starting inputs change."""
+        json_start = prompt.find("{")
+        if json_start == -1:
+            return None
+        try:
+            campaign_data = json.loads(prompt[json_start:])
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(campaign_data, dict):
+            return None
+
+        setting_match = UPDATE_INPUT_SETTING_RE.search(prompt)
+        if setting_match:
+            campaign_data["setting"] = setting_match.group(1).strip()
+
+        party_match = UPDATE_INPUT_PARTY_RE.search(prompt)
+        if party_match:
+            campaign_data["partySize"] = int(party_match.group(1))
+
+        level_match = UPDATE_INPUT_LEVEL_RE.search(prompt)
+        if level_match:
+            new_level = int(level_match.group(1))
+            campaign_data["characterLevel"] = new_level
+            for pc in campaign_data.get("playerCharacters") or []:
+                if isinstance(pc, dict):
+                    pc["level"] = new_level
+
+        story_match = UPDATE_INPUT_STORY_RE.search(prompt)
+        if story_match:
+            new_story = html.escape(story_match.group(1).strip())
+            campaign_data["setup"] = f"<p>{new_story}</p>"
+
+        sessions_match = UPDATE_INPUT_SESSIONS_RE.search(prompt)
+        if sessions_match:
+            target_sessions = max(1, int(sessions_match.group(1)))
+            steps = campaign_data.get("mainPlotSteps")
+            if isinstance(steps, list):
+                if len(steps) > target_sessions:
+                    del steps[target_sessions:]
+                while len(steps) < target_sessions:
+                    step_num = len(steps) + 1
+                    steps.append(
+                        {
+                            "title": f"Session {step_num}: Escalating Threat",
+                            "description": (
+                                f"<p>The party confronts the next stage of the crisis in "
+                                f"{html.escape(str(campaign_data.get('setting', 'the realm')))}.</p>"
+                            ),
+                            "subsections": [],
+                        }
+                    )
+
+        return campaign_data
+
+    def _simulate_image_edit_prompt(self, prompt: str) -> dict:
+        """Simulate AI image prompt refinement for offline/debug image editing."""
+        curr_match = IMAGE_EDIT_CURRENT_PROMPT_RE.search(prompt)
+        req_match = IMAGE_EDIT_REQUEST_RE.search(prompt)
+        subj_match = IMAGE_EDIT_SUBJECT_RE.search(prompt)
+        curr_prompt = curr_match.group(1).strip() if curr_match else ""
+        if curr_prompt == "(none)":
+            curr_prompt = ""
+        user_req = req_match.group(1).strip() if req_match else "enhanced lighting"
+        subject = subj_match.group(1).strip() if subj_match else "Campaign scene"
+        combined_prompt = (
+            f"{curr_prompt} — edited with {user_req}" if curr_prompt else f"{subject}: {user_req}"
+        )
+        return {
+            "prompt": combined_prompt,
+            "description": f"{subject} ({user_req})",
         }

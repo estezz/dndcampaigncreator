@@ -1,8 +1,302 @@
+import { RealisticD20Roller } from './d20_roller.js';
+import { CampaignProgressShowcase } from './campaign_progress_animations.js';
+
 const form = document.getElementById('adventure-form');
 const output = document.querySelector('.output');
 const spinner = document.getElementById('spinner');
+const spinnerCaption = document.getElementById('spinner-caption');
+const spinnerSubcaption = document.getElementById('spinner-subcaption');
+const genStageBadge = document.getElementById('gen-stage-badge');
+const d20Canvas = document.getElementById('d20-canvas');
+const realmMapCanvas = document.getElementById('realm-map-canvas');
+const dragonForgeCanvas = document.getElementById('dragon-forge-canvas');
+const d20RollReadout = document.getElementById('d20-roll-readout');
 const savedCampaignsList = document.getElementById('saved-campaigns-list');
 const refreshCampaignsBtn = document.getElementById('refresh-campaigns-btn');
+const workspaceLayout = document.getElementById('workspace-layout');
+const toggleInputsPaneBtn = document.getElementById('toggle-inputs-pane-btn');
+const storyPaneTitle = document.getElementById('story-pane-title');
+const storyPaneActions = document.getElementById('story-pane-actions');
+const storyPanePlayLink = document.getElementById('story-pane-play-link');
+const storyPanePdfLink = document.getElementById('story-pane-pdf-link');
+const storyPaneFullLink = document.getElementById('story-pane-full-link');
+const storyPaneEmpty = document.getElementById('story-pane-empty');
+const storyPaneFrame = document.getElementById('story-pane-frame');
+const editingModeBanner = document.getElementById('editing-mode-banner');
+const editingModeTitle = document.getElementById('editing-mode-title');
+const newCampaignBtn = document.getElementById('new-campaign-btn');
+const generateBtn = document.getElementById('generate-button');
+const generateBtnText = generateBtn ? generateBtn.querySelector('.btn-text') : null;
+const userAccountBar = document.getElementById('user-account-bar');
+const userAccountName = document.getElementById('user-account-name');
+const logoutBtn = document.getElementById('logout-btn');
+
+const pdfProgressOverlay = document.getElementById('pdf-progress-overlay');
+const pdfProgressCard = pdfProgressOverlay
+    ? pdfProgressOverlay.querySelector('.pdf-progress-card')
+    : null;
+const pdfProgressCampaignName = document.getElementById('pdf-progress-campaign-name');
+const pdfProgressBarWrap = document.getElementById('pdf-progress-bar-wrap');
+const pdfProgressBarFill = document.getElementById('pdf-progress-bar-fill');
+const pdfProgressStageLabel = document.getElementById('pdf-progress-stage-label');
+const pdfProgressPercent = document.getElementById('pdf-progress-percent');
+const pdfProgressSteps = document.getElementById('pdf-progress-steps');
+const pdfProgressTip = document.getElementById('pdf-progress-tip');
+const pdfProgressErrorBox = document.getElementById('pdf-progress-error-box');
+const pdfProgressErrorText = document.getElementById('pdf-progress-error-text');
+const pdfProgressCloseBtn = document.getElementById('pdf-progress-close-btn');
+
+const campaignSettingInput = document.getElementById('campaignSetting');
+const partySizeInput = document.getElementById('partySize');
+const characterLevelInput = document.getElementById('characterLevel');
+const numberOfSessionsInput = document.getElementById('numberOfSessions');
+const hoursPerSessionInput = document.getElementById('numberOfHoursPerSession');
+const storyLineInput = document.getElementById('storyLine');
+
+const DEFAULT_FORM_INPUTS = {
+    campaignSetting: campaignSettingInput ? campaignSettingInput.value : 'Forgotten Realms',
+    partySize: partySizeInput ? partySizeInput.value : '4',
+    characterLevel: characterLevelInput ? characterLevelInput.value : '2',
+    numberOfSessions: numberOfSessionsInput ? numberOfSessionsInput.value : '4',
+    numberOfHoursPerSession: hoursPerSessionInput ? hoursPerSessionInput.value : '3',
+    storyLine: storyLineInput ? storyLineInput.value : ''
+};
+
+let activeCampaignId = null;
+let cachedCampaigns = [];
+
+const d20Roller = d20Canvas
+    ? new RealisticD20Roller(d20Canvas, {
+          onRollStarted() {
+              if (d20RollReadout) {
+                  d20RollReadout.textContent = 'Rolling d20...';
+                  d20RollReadout.classList.remove('is-crit');
+              }
+          },
+          onFaceSettled(value) {
+              if (!d20RollReadout) {
+                  return;
+              }
+              if (value === 20) {
+                  d20RollReadout.textContent = 'Natural 20!';
+                  d20RollReadout.classList.add('is-crit');
+              } else {
+                  d20RollReadout.textContent = `Rolled ${value}`;
+                  d20RollReadout.classList.remove('is-crit');
+              }
+          }
+      })
+    : null;
+
+const progressShowcase = new CampaignProgressShowcase({
+    durationMs: 10000,
+    d20Roller,
+    mapCanvas: realmMapCanvas,
+    forgeCanvas: dragonForgeCanvas,
+    stagePanels: spinner ? Array.from(spinner.querySelectorAll('.gen-stage-panel')) : [],
+    stagePills: spinner ? Array.from(spinner.querySelectorAll('.gen-stage-pill')) : [],
+    stageBadgeEl: genStageBadge,
+    captionEl: spinnerCaption,
+    subCaptionEl: spinnerSubcaption
+});
+
+function setSpinnerVisible(visible, caption) {
+    if (spinnerCaption && caption) {
+        spinnerCaption.textContent = caption;
+    }
+    if (!spinner) {
+        return;
+    }
+    const show = Boolean(visible);
+    spinner.classList.toggle('is-visible', show);
+    if (show) {
+        progressShowcase.start(caption);
+    } else {
+        progressShowcase.stop();
+    }
+}
+
+function populateFormInputs(inputs) {
+    if (!inputs || typeof inputs !== 'object') {
+        return;
+    }
+    if (campaignSettingInput && inputs.campaignSetting !== undefined) {
+        campaignSettingInput.value = String(inputs.campaignSetting);
+    }
+    if (partySizeInput && inputs.partySize !== undefined) {
+        partySizeInput.value = String(inputs.partySize);
+    }
+    if (characterLevelInput && inputs.characterLevel !== undefined) {
+        characterLevelInput.value = String(inputs.characterLevel);
+    }
+    if (numberOfSessionsInput && inputs.numberOfSessions !== undefined) {
+        numberOfSessionsInput.value = String(inputs.numberOfSessions);
+    }
+    if (hoursPerSessionInput && inputs.numberOfHoursPerSession !== undefined) {
+        hoursPerSessionInput.value = String(inputs.numberOfHoursPerSession);
+    }
+    if (storyLineInput && inputs.storyLine !== undefined) {
+        storyLineInput.value = String(inputs.storyLine);
+    }
+}
+
+function syncEditingModeUI(campaignTitle) {
+    const isEditing = Boolean(activeCampaignId);
+    if (editingModeBanner) {
+        editingModeBanner.style.display = isEditing ? 'flex' : 'none';
+    }
+    if (editingModeTitle) {
+        editingModeTitle.textContent = isEditing ? campaignTitle || activeCampaignId : '';
+    }
+    if (generateBtnText) {
+        generateBtnText.textContent = isEditing ? 'Update Current Campaign' : 'Awaken the Dragon';
+    }
+}
+
+async function loadCampaignInputsIntoForm(campaignId) {
+    try {
+        const response = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/inputs`, {
+            headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) {
+            return;
+        }
+        const data = await response.json();
+        if (activeCampaignId !== campaignId) {
+            return;
+        }
+        if (data.inputs) {
+            populateFormInputs(data.inputs);
+        }
+        if (data.title) {
+            if (storyPaneTitle) {
+                storyPaneTitle.textContent = data.title;
+            }
+            if (editingModeTitle) {
+                editingModeTitle.textContent = data.title;
+            }
+        }
+    } catch (err) {
+        console.error('Error loading campaign inputs:', err);
+    }
+}
+
+function updateActiveCardHighlight() {
+    if (!savedCampaignsList) {
+        return;
+    }
+    savedCampaignsList.querySelectorAll('.saved-campaign-card').forEach((card) => {
+        const isMatch = activeCampaignId && card.getAttribute('data-campaign-id') === activeCampaignId;
+        card.classList.toggle('is-active', Boolean(isMatch));
+    });
+}
+
+function clearStoryPane(resetInputs) {
+    activeCampaignId = null;
+    if (storyPaneTitle) {
+        storyPaneTitle.textContent = 'Campaign Story';
+    }
+    if (storyPaneActions) {
+        storyPaneActions.style.display = 'none';
+    }
+    if (storyPaneFrame) {
+        storyPaneFrame.style.display = 'none';
+        storyPaneFrame.removeAttribute('src');
+    }
+    if (storyPaneEmpty) {
+        storyPaneEmpty.style.display = 'flex';
+    }
+    syncEditingModeUI('');
+    if (resetInputs) {
+        populateFormInputs(DEFAULT_FORM_INPUTS);
+    }
+    updateActiveCardHighlight();
+    if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', '/');
+    }
+}
+
+function openCampaignInStoryPane(campaignId, campaignTitle, options) {
+    if (!campaignId) {
+        return;
+    }
+    const opts = options || {};
+    activeCampaignId = campaignId;
+    const encodedId = encodeURIComponent(campaignId);
+    const campaignUrl = `/campaigns/${encodedId}`;
+    const frameUrl = opts.forceReload ? `${campaignUrl}?_t=${Date.now()}` : campaignUrl;
+
+    if (storyPaneTitle) {
+        storyPaneTitle.textContent = campaignTitle || 'Campaign Story';
+    }
+    if (storyPanePlayLink) {
+        storyPanePlayLink.href = `${campaignUrl}/play`;
+    }
+    if (storyPanePdfLink) {
+        storyPanePdfLink.href = `${campaignUrl}/pdf`;
+    }
+    if (storyPaneFullLink) {
+        storyPaneFullLink.href = campaignUrl;
+    }
+    if (storyPaneActions) {
+        storyPaneActions.style.display = 'flex';
+    }
+    if (storyPaneEmpty) {
+        storyPaneEmpty.style.display = 'none';
+    }
+    if (storyPaneFrame) {
+        storyPaneFrame.style.display = 'block';
+        storyPaneFrame.src = frameUrl;
+    }
+    syncEditingModeUI(campaignTitle || 'Campaign Story');
+    updateActiveCardHighlight();
+
+    if (!opts.skipInputsFetch) {
+        loadCampaignInputsIntoForm(campaignId);
+    }
+
+    if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', `/?campaign=${encodedId}`);
+    }
+}
+
+if (storyPaneFrame) {
+    storyPaneFrame.addEventListener('load', () => {
+        try {
+            const frameTitle =
+                storyPaneFrame.contentDocument &&
+                storyPaneFrame.contentDocument.querySelector('.title');
+            if (frameTitle && frameTitle.textContent.trim()) {
+                const resolvedTitle = frameTitle.textContent.trim();
+                if (storyPaneTitle) {
+                    storyPaneTitle.textContent = resolvedTitle;
+                }
+                if (editingModeTitle && activeCampaignId) {
+                    editingModeTitle.textContent = resolvedTitle;
+                }
+            }
+        } catch (_err) {
+            // Ignore cross-origin frame access errors
+        }
+    });
+}
+
+if (newCampaignBtn) {
+    newCampaignBtn.addEventListener('click', () => {
+        output.textContent = '';
+        clearStoryPane(true);
+        if (campaignSettingInput) {
+            campaignSettingInput.focus();
+        }
+    });
+}
+
+if (toggleInputsPaneBtn && workspaceLayout) {
+    toggleInputsPaneBtn.addEventListener('click', () => {
+        const collapsed = workspaceLayout.classList.toggle('inputs-collapsed');
+        toggleInputsPaneBtn.textContent = collapsed ? '→ Show Inputs' : '← Hide Inputs';
+    });
+}
 
 function formatUpdatedAt(isoString) {
     if (!isoString) {
@@ -22,19 +316,24 @@ function renderSavedCampaigns(campaigns) {
     if (!savedCampaignsList) {
         return;
     }
+    cachedCampaigns = Array.isArray(campaigns) ? campaigns : [];
     savedCampaignsList.textContent = '';
 
-    if (!Array.isArray(campaigns) || campaigns.length === 0) {
+    if (cachedCampaigns.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'saved-campaigns-empty';
-        empty.textContent = 'No saved campaigns yet. Generate one below to get started.';
+        empty.textContent = 'No saved campaigns yet. Generate one above to get started.';
         savedCampaignsList.appendChild(empty);
         return;
     }
 
-    campaigns.forEach((campaign) => {
+    cachedCampaigns.forEach((campaign) => {
         const card = document.createElement('div');
         card.className = 'saved-campaign-card';
+        card.setAttribute('data-campaign-id', campaign.id);
+        if (activeCampaignId && campaign.id === activeCampaignId) {
+            card.classList.add('is-active');
+        }
 
         const info = document.createElement('div');
         info.className = 'saved-campaign-info';
@@ -74,6 +373,13 @@ function renderSavedCampaigns(campaigns) {
         openLink.className = 'campaign-open-btn';
         openLink.href = `/campaigns/${encodeURIComponent(campaign.id)}`;
         openLink.textContent = 'Open';
+        openLink.addEventListener('click', (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                return;
+            }
+            event.preventDefault();
+            openCampaignInStoryPane(campaign.id, campaign.title);
+        });
         actions.appendChild(openLink);
 
         const playLink = document.createElement('a');
@@ -86,6 +392,16 @@ function renderSavedCampaigns(campaigns) {
         pdfLink.className = 'campaign-pdf-btn';
         pdfLink.href = `/campaigns/${encodeURIComponent(campaign.id)}/pdf`;
         pdfLink.textContent = 'PDF';
+        pdfLink.addEventListener('click', (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                return;
+            }
+            event.preventDefault();
+            downloadCampaignPdfWithProgress(
+                pdfLink.href,
+                campaign.title || 'Campaign Tome'
+            );
+        });
         actions.appendChild(pdfLink);
 
         const deleteBtn = document.createElement('button');
@@ -107,7 +423,10 @@ function renderSavedCampaigns(campaigns) {
                 if (!delResponse.ok) {
                     throw new Error(`Delete failed (${delResponse.status})`);
                 }
-                await loadSavedCampaigns();
+                if (activeCampaignId === campaign.id) {
+                    clearStoryPane(true);
+                }
+                await loadSavedCampaigns(false);
             } catch (err) {
                 console.error('Error deleting campaign:', err);
                 output.textContent = `Unable to delete campaign: ${err.message}`;
@@ -121,7 +440,45 @@ function renderSavedCampaigns(campaigns) {
     });
 }
 
-async function loadSavedCampaigns() {
+async function loadCurrentUser() {
+    if (!userAccountBar) {
+        return;
+    }
+    try {
+        const response = await fetch('/api/auth/me', {
+            headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) {
+            return;
+        }
+        const data = await response.json();
+        if (data.authenticated && data.user) {
+            if (userAccountName) {
+                userAccountName.textContent = data.user.displayName || data.user.username;
+            }
+            userAccountBar.style.display = 'flex';
+        } else if (data.authRequired) {
+            window.location.href = '/login';
+        }
+    } catch (err) {
+        console.error('Error loading user session:', err);
+    }
+}
+
+if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+        logoutBtn.disabled = true;
+        try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+        } catch (err) {
+            console.error('Error logging out:', err);
+        } finally {
+            window.location.href = '/login';
+        }
+    });
+}
+
+async function loadSavedCampaigns(autoSelectInitial) {
     if (!savedCampaignsList) {
         return;
     }
@@ -129,11 +486,34 @@ async function loadSavedCampaigns() {
         const response = await fetch('/api/campaigns', {
             headers: { Accept: 'application/json' }
         });
+        if (response.status === 401) {
+            window.location.href = '/login';
+            return;
+        }
         if (!response.ok) {
             throw new Error(`Failed to load saved campaigns (${response.status})`);
         }
         const data = await response.json();
-        renderSavedCampaigns(data.campaigns || []);
+        const campaigns = data.campaigns || [];
+        renderSavedCampaigns(campaigns);
+
+        if (autoSelectInitial && !activeCampaignId) {
+            const params = new URLSearchParams(window.location.search);
+            const requestedId = params.get('campaign');
+            if (campaigns.length > 0) {
+                const initial =
+                    (requestedId && campaigns.find((c) => c.id === requestedId)) || campaigns[0];
+                if (initial) {
+                    openCampaignInStoryPane(initial.id, initial.title);
+                }
+            } else if (
+                requestedId &&
+                window.history &&
+                typeof window.history.replaceState === 'function'
+            ) {
+                window.history.replaceState(null, '', '/');
+            }
+        }
     } catch (error) {
         console.error('Error loading saved campaigns:', error);
         savedCampaignsList.textContent = '';
@@ -145,15 +525,26 @@ async function loadSavedCampaigns() {
 }
 
 if (refreshCampaignsBtn) {
-    refreshCampaignsBtn.addEventListener('click', loadSavedCampaigns);
+    refreshCampaignsBtn.addEventListener('click', () => loadSavedCampaigns(false));
 }
 
-loadSavedCampaigns();
+loadCurrentUser();
+loadSavedCampaigns(true);
 
 form.addEventListener('submit', async function (event) {
     event.preventDefault();
 
-    spinner.style.display = 'block';
+    const isUpdatingExisting = Boolean(activeCampaignId);
+    const targetUrl = isUpdatingExisting
+        ? `/api/campaigns/${encodeURIComponent(activeCampaignId)}/update-inputs`
+        : '/api/generate/campaign';
+
+    setSpinnerVisible(
+        true,
+        isUpdatingExisting
+            ? 'Updating your current campaign with the revised inputs...'
+            : 'Awakening the dragon and forging your campaign...'
+    );
     output.textContent = '';
 
     const formData = new FormData(form);
@@ -161,7 +552,7 @@ form.addEventListener('submit', async function (event) {
     const jsonString = JSON.stringify(jsonData);
 
     try {
-        const response = await fetch('/api/generate/campaign', {
+        const response = await fetch(targetUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -185,19 +576,41 @@ form.addEventListener('submit', async function (event) {
             throw new Error(errorMessage);
         }
 
-        const campaignId = response.headers.get('X-Campaign-Id');
+        const campaignId = response.headers.get('X-Campaign-Id') || activeCampaignId;
         if (campaignId) {
-            window.location.href = `/campaigns/${encodeURIComponent(campaignId)}`;
+            openCampaignInStoryPane(
+                campaignId,
+                isUpdatingExisting && storyPaneTitle ? storyPaneTitle.textContent : 'New Campaign',
+                { forceReload: true, skipInputsFetch: true }
+            );
+            await loadSavedCampaigns(false);
+            const matched = cachedCampaigns.find((c) => c.id === campaignId);
+            if (matched && matched.title) {
+                if (storyPaneTitle) {
+                    storyPaneTitle.textContent = matched.title;
+                }
+                if (editingModeTitle) {
+                    editingModeTitle.textContent = matched.title;
+                }
+            }
             return;
         }
 
         const responseData = await response.text();
+        if (storyPaneFrame) {
+            if (storyPaneEmpty) {
+                storyPaneEmpty.style.display = 'none';
+            }
+            storyPaneFrame.style.display = 'block';
+            storyPaneFrame.srcdoc = responseData;
+            return;
+        }
         document.write(responseData);
     } catch (error) {
         console.error('Error submitting form:', error);
         output.textContent = `An error occurred: ${error.message}`;
     } finally {
-        spinner.style.display = 'none';
+        setSpinnerVisible(false);
     }
 });
 
@@ -219,13 +632,6 @@ const storylineSuggestedSettingRow = document.getElementById('storylineSuggested
 const applySuggestedSettingCheckbox = document.getElementById('applySuggestedSettingCheckbox');
 const suggestedSettingText = document.getElementById('suggestedSettingText');
 const useStorylineDraftBtn = document.getElementById('useStorylineDraftBtn');
-
-const campaignSettingInput = document.getElementById('campaignSetting');
-const partySizeInput = document.getElementById('partySize');
-const characterLevelInput = document.getElementById('characterLevel');
-const numberOfSessionsInput = document.getElementById('numberOfSessions');
-const hoursPerSessionInput = document.getElementById('numberOfHoursPerSession');
-const storyLineInput = document.getElementById('storyLine');
 
 const STARTER_STORYLINE_CHIPS = [
     'Pitch 3 fresh campaign hooks for this party',
@@ -539,5 +945,227 @@ if (storylineModal) {
         if (event.key === 'Escape' && storylineModal.style.display === 'flex') {
             closeStorylineModal();
         }
+    });
+}
+
+// =========================================================================
+// D&D Themed PDF Binding Progress Screen
+// =========================================================================
+const PDF_PROGRESS_STAGES = [
+    { percent: 18, label: 'Unrolling the Ancient Parchment…' },
+    { percent: 44, label: 'Illuminating Maps & Portraits…' },
+    { percent: 72, label: 'Inscribing Character Grimoires…' },
+    { percent: 92, label: "Sealing the Dragon's Wax…" }
+];
+
+const PDF_PROGRESS_TIPS = [
+    "Scribe's Note: Each hero's character sheet is bound onto its own printable page with checkable spell slots.",
+    "Scribe's Note: Regional maps and scene illustrations are embedded directly into your campaign tome.",
+    "Scribe's Note: Print double-sided for a classic adventure booklet, or hand out individual hero sheets at the table.",
+    "Scribe's Note: You can edit any section or image anytime and re-bind a fresh PDF."
+];
+
+let pdfProgressTimer = null;
+let pdfDownloadInFlight = false;
+
+function stopPdfProgressTimer() {
+    if (pdfProgressTimer !== null) {
+        window.clearInterval(pdfProgressTimer);
+        pdfProgressTimer = null;
+    }
+}
+
+function setPdfProgressState(percent, stageIndex, customLabel) {
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (pdfProgressBarFill) {
+        pdfProgressBarFill.style.width = `${clamped}%`;
+    }
+    if (pdfProgressBarWrap) {
+        pdfProgressBarWrap.setAttribute('aria-valuenow', String(clamped));
+    }
+    if (pdfProgressPercent) {
+        pdfProgressPercent.textContent = `${clamped}%`;
+    }
+    if (pdfProgressStageLabel) {
+        const stage = PDF_PROGRESS_STAGES[Math.min(stageIndex, PDF_PROGRESS_STAGES.length - 1)];
+        pdfProgressStageLabel.textContent = customLabel || (stage ? stage.label : 'Binding PDF…');
+    }
+    if (pdfProgressSteps) {
+        const items = pdfProgressSteps.querySelectorAll('.pdf-step-item');
+        items.forEach((item, idx) => {
+            const rune = item.querySelector('.pdf-step-rune');
+            if (clamped >= 100 || idx < stageIndex) {
+                item.classList.remove('is-active');
+                item.classList.add('is-done');
+                if (rune) {
+                    rune.textContent = '✓';
+                }
+            } else if (idx === stageIndex) {
+                item.classList.add('is-active');
+                item.classList.remove('is-done');
+                if (rune) {
+                    rune.textContent = '✦';
+                }
+            } else {
+                item.classList.remove('is-active', 'is-done');
+                if (rune) {
+                    rune.textContent = '✧';
+                }
+            }
+        });
+    }
+}
+
+function hidePdfProgressOverlay() {
+    stopPdfProgressTimer();
+    if (pdfProgressOverlay) {
+        pdfProgressOverlay.style.display = 'none';
+    }
+    if (pdfProgressCard) {
+        pdfProgressCard.classList.remove('is-complete');
+    }
+}
+
+function showPdfProgressError(message) {
+    stopPdfProgressTimer();
+    if (pdfProgressErrorText) {
+        pdfProgressErrorText.textContent = message;
+    }
+    if (pdfProgressErrorBox) {
+        pdfProgressErrorBox.style.display = 'block';
+    }
+    if (pdfProgressStageLabel) {
+        pdfProgressStageLabel.textContent = 'The arcane binding failed.';
+    }
+}
+
+if (pdfProgressCloseBtn) {
+    pdfProgressCloseBtn.addEventListener('click', hidePdfProgressOverlay);
+}
+
+async function downloadCampaignPdfWithProgress(pdfUrl, campaignTitle) {
+    if (!pdfUrl || pdfUrl === '#' || pdfDownloadInFlight) {
+        return;
+    }
+    pdfDownloadInFlight = true;
+    const cleanTitle = (campaignTitle || 'Campaign Tome').trim();
+
+    if (pdfProgressOverlay) {
+        if (pdfProgressCard) {
+            pdfProgressCard.classList.remove('is-complete');
+        }
+        if (pdfProgressErrorBox) {
+            pdfProgressErrorBox.style.display = 'none';
+        }
+        if (pdfProgressCampaignName) {
+            pdfProgressCampaignName.textContent = `“${cleanTitle}”`;
+        }
+        if (pdfProgressTip) {
+            pdfProgressTip.textContent = PDF_PROGRESS_TIPS[0];
+        }
+        setPdfProgressState(8, 0);
+        pdfProgressOverlay.style.display = 'flex';
+    }
+
+    let currentPercent = 8;
+    let stageIdx = 0;
+    let tipIdx = 0;
+    let tickCount = 0;
+    stopPdfProgressTimer();
+    pdfProgressTimer = window.setInterval(() => {
+        tickCount += 1;
+        if (currentPercent < 94) {
+            const stepBoost = currentPercent < 40 ? 6 : currentPercent < 75 ? 4 : 1.5;
+            currentPercent = Math.min(94, currentPercent + stepBoost);
+            if (currentPercent >= 78) {
+                stageIdx = 3;
+            } else if (currentPercent >= 50) {
+                stageIdx = 2;
+            } else if (currentPercent >= 24) {
+                stageIdx = 1;
+            } else {
+                stageIdx = 0;
+            }
+            setPdfProgressState(currentPercent, stageIdx);
+        }
+        if (tickCount % 6 === 0 && pdfProgressTip) {
+            tipIdx = (tipIdx + 1) % PDF_PROGRESS_TIPS.length;
+            pdfProgressTip.textContent = PDF_PROGRESS_TIPS[tipIdx];
+        }
+    }, 380);
+
+    try {
+        const response = await fetch(pdfUrl, {
+            method: 'GET',
+            headers: { Accept: 'application/pdf' }
+        });
+        if (response.status === 401) {
+            hidePdfProgressOverlay();
+            window.location.href = '/login';
+            return;
+        }
+        if (!response.ok) {
+            let errMessage = `PDF export failed (${response.status}).`;
+            try {
+                const errJson = await response.json();
+                if (errJson && errJson.error) {
+                    errMessage = errJson.error;
+                }
+            } catch (_ignore) {
+                // Keep status-based fallback
+            }
+            throw new Error(errMessage);
+        }
+
+        const blob = await response.blob();
+        let filename = `${cleanTitle.replace(/[^A-Za-z0-9_-]+/g, '_') || 'campaign'}.pdf`;
+        const disposition = response.headers.get('content-disposition') || '';
+        const match = disposition.match(/filename="([^"]+)"/i);
+        if (match && match[1]) {
+            filename = match[1];
+        }
+
+        stopPdfProgressTimer();
+        if (pdfProgressCard) {
+            pdfProgressCard.classList.add('is-complete');
+        }
+        setPdfProgressState(100, PDF_PROGRESS_STAGES.length, 'Tome Sealed — Starting Download!');
+
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+        window.setTimeout(() => {
+            hidePdfProgressOverlay();
+        }, 650);
+    } catch (error) {
+        console.error('Error downloading campaign PDF:', error);
+        if (pdfProgressOverlay) {
+            showPdfProgressError(error.message || 'Unable to generate PDF right now.');
+        } else if (output) {
+            output.textContent = `Unable to download PDF: ${error.message}`;
+        }
+    } finally {
+        pdfDownloadInFlight = false;
+    }
+}
+
+if (storyPanePdfLink) {
+    storyPanePdfLink.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            return;
+        }
+        const href = storyPanePdfLink.getAttribute('href');
+        if (!href || href === '#') {
+            return;
+        }
+        event.preventDefault();
+        const title = storyPaneTitle ? storyPaneTitle.textContent : 'Campaign Tome';
+        downloadCampaignPdfWithProgress(href, title);
     });
 }

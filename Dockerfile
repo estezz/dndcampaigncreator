@@ -7,9 +7,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+ENV PORT=8000
+ENV ENABLE_HTTPS=0
 EXPOSE 8000
 
-RUN mkdir -p /app/logs/
+RUN mkdir -p /app/logs/ /app/saved_campaigns/
 
 CMD ["/app/run.bash"]
 

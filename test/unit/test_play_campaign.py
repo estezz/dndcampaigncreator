@@ -310,12 +310,13 @@ class TestPlayCampaignRoutes:
                 assert tt_resp.status_code == 200
                 assert tt_resp.get_json()["playState"]["sessionNotes"] == "Gate is trapped"
 
-                # Deleting campaign removes its saved play session file too
-                session_file = tmp_path / "play_sessions" / f"{camp_id}.json"
+                # Deleting campaign removes its saved play session file inside its folder too
+                session_file = tmp_path / camp_id / "play_session.json"
                 assert session_file.is_file()
                 del_resp = client.delete(f"/api/campaigns/{camp_id}")
                 assert del_resp.status_code == 200
-                assert not session_file.is_file()
+                assert not session_file.exists()
+                assert not (tmp_path / camp_id).exists()
         finally:
             app.config["CAMPAIGNS_DIR"] = prev_dir
 
@@ -328,3 +329,176 @@ class TestPlayCampaignRoutes:
         assert 'id="play-campaign-button"' in rendered
         assert 'href="/play"' in rendered
         assert "Play Campaign" in rendered
+
+    def test_play_template_and_js_include_read_aloud_controls(self) -> None:
+        play_html = (TEMPLATES_PATH / "play_campaign.html").read_text(encoding="utf-8")
+        play_js = (TEMPLATES_PATH.parent / "web" / "play.js").read_text(encoding="utf-8")
+        play_css = (TEMPLATES_PATH.parent / "web" / "play.css").read_text(encoding="utf-8")
+
+        assert 'id="readLatestBtn"' in play_html
+        assert 'id="autoReadToggle"' in play_html
+        assert 'id="voiceSelect"' in play_html
+        assert "speechSynthesis" in play_js
+        assert "msg-read-btn" in play_js
+        assert "splitTextIntoSpeechChunks" in play_js
+        assert ".msg-read-btn" in play_css
+
+    def test_play_template_and_js_include_3d_dice_roll_animation(self) -> None:
+        play_html = (TEMPLATES_PATH / "play_campaign.html").read_text(encoding="utf-8")
+        play_js = (TEMPLATES_PATH.parent / "web" / "play.js").read_text(encoding="utf-8")
+        play_css = (TEMPLATES_PATH.parent / "web" / "play.css").read_text(encoding="utf-8")
+        poly_js = (TEMPLATES_PATH.parent / "web" / "poly_dice_roller.js").read_text(encoding="utf-8")
+
+        assert '/poly_dice_roller.js' in play_html
+        assert 'id="diceRollOverlay"' in play_html
+        assert 'id="playDiceCanvas"' in play_html
+        assert "PlayDiceTrayAnimator" in play_js
+        assert "animateDiceRoll" in play_js
+        assert "buildPlayerInitiativeRoll" in play_js
+        assert ".dice-roll-overlay" in play_css
+        assert "class PlayDiceTrayAnimator" in poly_js
+
+    def test_play_layout_keeps_side_panes_in_view_while_story_scrolls(self) -> None:
+        play_css = (TEMPLATES_PATH.parent / "web" / "play.css").read_text(encoding="utf-8")
+        assert "height: 100dvh;" in play_css
+        assert "grid-template-rows: minmax(0, 1fr);" in play_css
+        assert "overscroll-behavior: contain;" in play_css
+
+    def test_play_story_renders_character_sheet_thumbnails_next_to_actions(self) -> None:
+        play_js = (TEMPLATES_PATH.parent / "web" / "play.js").read_text(encoding="utf-8")
+        play_css = (TEMPLATES_PATH.parent / "web" / "play.css").read_text(encoding="utf-8")
+        assert "getCharacterThumbnailUrl" in play_js
+        assert "createCharacterAvatarElement" in play_js
+        assert '"msg-avatar"' in play_js
+        assert '"companion-avatar"' in play_js
+        assert ".msg-avatar" in play_css
+        assert ".companion-avatar" in play_css
+
+    def test_every_turn_generates_and_localizes_situation_scene_image(
+        self, tmp_path, multi_party_campaign
+    ) -> None:
+        import base64
+        from campaign_player import CampaignPlayEngine
+
+        tiny_png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII="
+        )
+        data_uri_1 = f"data:image/png;base64,{base64.b64encode(tiny_png).decode('ascii')}"
+        data_uri_2 = f"data:image/png;base64,{base64.b64encode(tiny_png + b'turn2').decode('ascii')}"
+
+        fake_text = MagicMock()
+        fake_text.generate_text.side_effect = [
+            json.dumps(
+                {
+                    "narration": "Rain lashes the iron gates of Blackwood Manor.",
+                    "companionActions": [],
+                    "suggestedActions": ["Open the gate"],
+                    "requestedCheck": None,
+                    "hpChanges": [],
+                    "advanceToStepIndex": None,
+                    "triggerEncounterMonsters": [],
+                    "sceneImagePrompt": "Stormy gothic manor gates illuminated by lightning and lantern light.",
+                }
+            ),
+            json.dumps(
+                {
+                    "narration": "Inside the foyer, spectral armor rattles to life!",
+                    "companionActions": [],
+                    "suggestedActions": ["Draw steel"],
+                    "requestedCheck": None,
+                    "hpChanges": [],
+                    "advanceToStepIndex": None,
+                    "triggerEncounterMonsters": [],
+                    # Omit sceneImagePrompt to verify automatic narration fallback
+                }
+            ),
+        ]
+
+        recorded_calls: list[list[dict]] = []
+
+        class _FakeImageClient:
+            def __init__(self) -> None:
+                self._urls = [data_uri_1, data_uri_2]
+
+            def generate_images(self, prompts: list[dict]) -> dict[str, str]:
+                recorded_calls.append(prompts)
+                url = self._urls.pop(0)
+                return {prompts[0]["prompt"]: url}
+
+        engine = CampaignPlayEngine(
+            tmp_path,
+            text_client=fake_text,
+            image_client=_FakeImageClient(),
+        )
+        state1 = engine.start_session("camp_scenes", multi_party_campaign, player_character_index=0)
+        dm1 = state1["messages"][0]
+        assert dm1["sceneImage"] is not None
+        assert dm1["sceneImage"]["url"].startswith("/campaigns/camp_scenes/images/play_turn_1_")
+        assert dm1["sceneImage"]["prompt"] == (
+            "Stormy gothic manor gates illuminated by lightning and lantern light."
+        )
+        assert dm1["sceneImage"]["caption"].startswith("Opening Scene")
+        assert state1["currentSceneImage"] == dm1["sceneImage"]
+        assert recorded_calls[0][0]["aspectRatio"] == "landscape"
+
+        state2 = engine.take_turn(
+            campaign_id="camp_scenes",
+            campaign_data=multi_party_campaign,
+            action_text="I push open the heavy iron gates.",
+        )
+        dm2 = state2["messages"][-1]
+        assert dm2["role"] == "dm"
+        assert dm2["sceneImage"] is not None
+        assert dm2["sceneImage"]["url"].startswith("/campaigns/camp_scenes/images/play_turn_2_")
+        assert dm2["sceneImage"]["url"] != dm1["sceneImage"]["url"]
+        assert "spectral armor" in dm2["sceneImage"]["prompt"].lower()
+        assert dm2["sceneImage"]["caption"].startswith("Turn 2")
+        assert state2["currentSceneImage"] == dm2["sceneImage"]
+
+        # Both image files are persisted locally inside the campaign folder
+        saved_images = list((tmp_path / "camp_scenes" / "images").iterdir())
+        assert len(saved_images) == 2
+
+    def test_turn_succeeds_gracefully_if_scene_image_generation_fails(
+        self, tmp_path, multi_party_campaign
+    ) -> None:
+        from campaign_player import CampaignPlayEngine
+
+        fake_text = MagicMock()
+        fake_text.generate_text.return_value = json.dumps(
+            {
+                "narration": "A quiet mist curls around the flagstones.",
+                "companionActions": [],
+                "suggestedActions": ["Proceed"],
+                "requestedCheck": None,
+                "hpChanges": [],
+                "advanceToStepIndex": None,
+                "triggerEncounterMonsters": [],
+                "sceneImagePrompt": "Misty stone courtyard at dusk.",
+            }
+        )
+        failing_img = MagicMock()
+        failing_img.generate_images.side_effect = RuntimeError("Image API offline")
+
+        engine = CampaignPlayEngine(
+            tmp_path,
+            text_client=fake_text,
+            image_client=failing_img,
+        )
+        state = engine.start_session("camp_img_fail", multi_party_campaign, player_character_index=0)
+        assert len(state["messages"]) == 1
+        assert state["messages"][0]["content"] == "A quiet mist curls around the flagstones."
+        assert state["messages"][0]["sceneImage"] is None
+
+    def test_play_ui_includes_turn_scene_images_and_lightbox(self) -> None:
+        play_html = (TEMPLATES_PATH / "play_campaign.html").read_text(encoding="utf-8")
+        play_js = (TEMPLATES_PATH.parent / "web" / "play.js").read_text(encoding="utf-8")
+        play_css = (TEMPLATES_PATH.parent / "web" / "play.css").read_text(encoding="utf-8")
+
+        assert 'id="sceneLightboxOverlay"' in play_html
+        assert 'id="sceneLightboxImg"' in play_html
+        assert "msg.sceneImage" in play_js
+        assert "openSceneLightbox" in play_js
+        assert "turn-scene-figure" in play_js
+        assert ".turn-scene-image" in play_css
+        assert ".scene-lightbox-overlay" in play_css

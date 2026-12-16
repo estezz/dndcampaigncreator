@@ -11,6 +11,9 @@
                 <p style="text-align: center;">
                     <img src="{{item.image.url}}" alt="{{item.name}}" width="50%" class="center" />
                 </p>
+                <div class="image-edit-bar">
+                    <button type="button" class="edit-image-btn" data-image-target="magicItem" data-item-index="{{ loop.index0 }}" data-image-label="{{ item.name }}" data-image-url="{{ item.image.url }}" data-image-prompt="{{ item.image.prompt }}" data-image-description="{{ item.image.description }}">&#10024; Edit Image</button>
+                </div>
         </div>
         {% endfor %}
     </div>

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Play — {{ campaign_title }}</title>
-    <link rel="stylesheet" href="/play.css">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/play.css?v=8">
 </head>
 <body data-campaign-id="{{ campaign_id }}">
     <header class="play-topbar">
@@ -19,7 +20,13 @@
             {% endif %}
         </div>
         <div class="play-topbar-right">
+            {% if current_user %}
+            <span class="play-user-badge" title="Signed in as {{ current_user.displayName }}">{{ current_user.displayName }}</span>
+            {% endif %}
             <button type="button" id="switchCharacterBtn" class="play-nav-btn play-nav-gold">Switch / Restart</button>
+            {% if current_user %}
+            <a class="play-nav-btn play-nav-logout" href="/logout">Log Out</a>
+            {% endif %}
         </div>
     </header>
 
@@ -37,7 +44,7 @@
                 <button type="button" id="cancelSwitchBtn" class="play-btn play-btn-secondary" style="display: none;">Resume Current Session</button>
                 <button type="button" id="beginAdventureBtn" class="play-btn play-btn-primary" disabled>Begin Adventure</button>
             </div>
-            <div id="startAdventureStatus" class="play-status-msg" style="display: none;">Summoning the Dungeon Master and setting the opening scene...</div>
+            <div id="startAdventureStatus" class="play-status-msg" style="display: none;">Summoning the Dungeon Master and illustrating the opening scene...</div>
         </div>
     </section>
 
@@ -78,8 +85,18 @@
         <!-- CENTER: AI Dungeon Master Chronicle & Action Composer -->
         <section class="play-col play-col-center" aria-label="Adventure Chronicle">
             <div class="current-step-banner">
-                <span class="step-banner-label">Active Plot Step:</span>
-                <strong id="activeStepTitle">Loading...</strong>
+                <div class="step-banner-info">
+                    <span class="step-banner-label">Active Plot Step:</span>
+                    <strong id="activeStepTitle">Loading...</strong>
+                </div>
+                <div id="readAloudControls" class="read-aloud-controls">
+                    <button type="button" id="readLatestBtn" class="mini-btn mini-btn-gold read-aloud-btn" title="Read the latest narration aloud">&#128266; Read Aloud</button>
+                    <label class="auto-read-toggle" title="Automatically read new Dungeon Master narrations aloud">
+                        <input type="checkbox" id="autoReadToggle" />
+                        <span>Auto</span>
+                    </label>
+                    <select id="voiceSelect" class="mini-select read-aloud-voice-select" aria-label="Narration voice" style="display: none;"></select>
+                </div>
             </div>
 
             <div id="chronicleFeed" class="chronicle-feed" aria-live="polite"></div>
@@ -110,7 +127,7 @@
                     placeholder="What do you do or say? (e.g., 'I inspect the withered roots carefully' or 'I draw my sword and challenge the cultist')"
                 ></textarea>
                 <div class="action-composer-footer">
-                    <span id="dmThinkingStatus" class="play-status-msg" style="display: none;">The Dungeon Master is narrating...</span>
+                    <span id="dmThinkingStatus" class="play-status-msg" style="display: none;">The Dungeon Master is narrating and illustrating the scene...</span>
                     <button type="submit" id="sendActionBtn" class="play-btn play-btn-primary">Send Action</button>
                 </div>
             </form>
@@ -190,14 +207,44 @@
                 <div id="diceHistoryList" class="dice-history-list"></div>
             </div>
 
-            <!-- TAB 4: Campaign Reference & Session Notes -->
+            <!-- TAB 4: Campaign Reference, Open5e 5e Rules & Session Notes -->
             <div id="toolTab-reference" class="tool-tab-panel">
+                <div class="open5e-box">
+                    <div class="open5e-header">
+                        <h3 class="sub-panel-heading">5e Rules &amp; Lookup</h3>
+                        <a class="open5e-brand-link" href="https://open5e.com/" target="_blank" rel="noopener noreferrer">Open5e &#8599;</a>
+                    </div>
+                    <form id="open5eSearchForm" class="open5e-search-form">
+                        <input type="text" id="open5eSearchInput" placeholder="Search spells, rules, monsters..." aria-label="Search Open5e 5e rules" />
+                        <select id="open5eCategorySelect" class="mini-select" aria-label="Open5e category">
+                            <option value="all">All</option>
+                            <option value="sections">Rules</option>
+                            <option value="spells">Spells</option>
+                            <option value="monsters">Monsters</option>
+                            <option value="conditions">Conditions</option>
+                            <option value="magicitems">Items</option>
+                            <option value="classes">Classes</option>
+                            <option value="races">Races</option>
+                        </select>
+                        <button type="submit" id="open5eSearchBtn" class="mini-btn mini-btn-primary">Search</button>
+                    </form>
+                    <div class="open5e-quick-chips" aria-label="Quick 5e rule lookups">
+                        <button type="button" class="open5e-chip" data-open5e-cat="conditions" data-open5e-q="">Conditions</button>
+                        <button type="button" class="open5e-chip" data-open5e-cat="sections" data-open5e-q="combat">Combat</button>
+                        <button type="button" class="open5e-chip" data-open5e-cat="sections" data-open5e-q="concentration">Concentration</button>
+                        <button type="button" class="open5e-chip" data-open5e-cat="sections" data-open5e-q="resting">Resting</button>
+                        <button type="button" class="open5e-chip" data-open5e-cat="spells" data-open5e-q="fireball">Fireball</button>
+                        <button type="button" class="open5e-chip" data-open5e-cat="monsters" data-open5e-q="goblin">Goblin</button>
+                    </div>
+                    <div id="open5eStatus" class="open5e-status" style="display: none;"></div>
+                    <div id="open5eResults" class="open5e-results"></div>
+                </div>
                 <div class="notes-box">
                     <div class="notes-header">
                         <h3 class="sub-panel-heading">Session Notes</h3>
                         <span id="notesSavedIndicator" class="notes-saved-hint"></span>
                     </div>
-                    <textarea id="sessionNotesInput" rows="5" placeholder="Jot down clues, NPC promises, loot found, or tactical notes..."></textarea>
+                    <textarea id="sessionNotesInput" rows="4" placeholder="Jot down clues, NPC promises, loot found, or tactical notes..."></textarea>
                     <button type="button" id="saveNotesBtn" class="mini-btn mini-btn-primary">Save Notes</button>
                 </div>
                 <div id="campaignReferenceContent" class="reference-content"></div>
@@ -205,6 +252,37 @@
         </aside>
     </main>
 
-    <script src="/play.js"></script>
+    <!-- Floating 3D Polyhedral Dice Roll Animation Overlay -->
+    <div id="diceRollOverlay" class="dice-roll-overlay" aria-live="polite" style="display: none;">
+        <div id="diceRollTray" class="dice-roll-tray" role="dialog" aria-label="Dice Roll Animation">
+            <div class="dice-roll-tray-header">
+                <span id="diceOverlayLabel" class="dice-overlay-label">Rolling...</span>
+                <span id="diceOverlayModeBadge" class="dice-overlay-mode-badge" style="display: none;"></span>
+            </div>
+            <canvas id="playDiceCanvas" class="play-dice-canvas" width="380" height="190" aria-hidden="true"></canvas>
+            <div id="diceOverlayResult" class="dice-overlay-result">
+                <span id="diceOverlayTotal" class="dice-overlay-total"></span>
+                <span id="diceOverlayBreakdown" class="dice-overlay-breakdown"></span>
+            </div>
+            <div class="dice-overlay-hint">Click anywhere to dismiss</div>
+        </div>
+    </div>
+
+    <!-- Scene Illustration Lightbox -->
+    <div id="sceneLightboxOverlay" class="scene-lightbox-overlay" style="display: none;" role="dialog" aria-modal="true" aria-label="Scene Illustration">
+        <div class="scene-lightbox-dialog">
+            <div class="scene-lightbox-header">
+                <strong id="sceneLightboxCaption" class="scene-lightbox-caption">Scene</strong>
+                <button type="button" id="sceneLightboxCloseBtn" class="mini-btn" aria-label="Close scene illustration">&times; Close</button>
+            </div>
+            <div class="scene-lightbox-body">
+                <img id="sceneLightboxImg" class="scene-lightbox-img" src="" alt="" />
+                <p id="sceneLightboxPrompt" class="scene-lightbox-prompt"></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/poly_dice_roller.js?v=3"></script>
+    <script src="/play.js?v=7"></script>
 </body>
 </html>

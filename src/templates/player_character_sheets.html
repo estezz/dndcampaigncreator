@@ -5,6 +5,121 @@
 {% macro format_signed(val) -%}
     {%- if val >= 0 %}+{{ val }}{% else %}{{ val }}{% endif -%}
 {%- endmacro %}
+{% macro format_spell_level_heading(lvl) -%}
+    {%- if lvl == 0 -%}Cantrips (0 Level)
+    {%- elif lvl == 1 -%}1st-Level Spells
+    {%- elif lvl == 2 -%}2nd-Level Spells
+    {%- elif lvl == 3 -%}3rd-Level Spells
+    {%- else -%}{{ lvl }}th-Level Spells
+    {%- endif -%}
+{%- endmacro %}
+{% macro format_slot_ordinal(lvl) -%}
+    {%- if lvl == 1 -%}1st
+    {%- elif lvl == 2 -%}2nd
+    {%- elif lvl == 3 -%}3rd
+    {%- else -%}{{ lvl }}th
+    {%- endif -%}
+{%- endmacro %}
+{% macro render_spell_slots_bar(character) -%}
+    {%- set cls_low = (character.characterClass or '') | lower -%}
+    {%- set raw_lvl = (character.level or 1) | int -%}
+    {%- set lvl = 1 if raw_lvl < 1 else (20 if raw_lvl > 20 else raw_lvl) -%}
+    {%- set leveled_spells = character.spells | rejectattr('level', 'equalto', 0) | list -%}
+    {%- set is_warlock = 'warlock' in cls_low -%}
+    {%- set is_half = ('paladin' in cls_low) or ('ranger' in cls_low) -%}
+    {%- set is_third = ('eldritch knight' in cls_low) or ('arcane trickster' in cls_low) -%}
+    {%- set is_full = ('bard' in cls_low) or ('cleric' in cls_low) or ('druid' in cls_low) or ('sorcerer' in cls_low) or ('wizard' in cls_low) -%}
+    {%- set full_table = [
+        {1: 2},
+        {1: 3},
+        {1: 4, 2: 2},
+        {1: 4, 2: 3},
+        {1: 4, 2: 3, 3: 2},
+        {1: 4, 2: 3, 3: 3},
+        {1: 4, 2: 3, 3: 3, 4: 1},
+        {1: 4, 2: 3, 3: 3, 4: 2},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 1, 7: 1, 8: 1, 9: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 1, 8: 1, 9: 1},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 2, 8: 1, 9: 1}
+    ] -%}
+    {%- set half_table = [
+        {}, {1: 2}, {1: 3}, {1: 3}, {1: 4, 2: 2}, {1: 4, 2: 2}, {1: 4, 2: 3}, {1: 4, 2: 3},
+        {1: 4, 2: 3, 3: 2}, {1: 4, 2: 3, 3: 2}, {1: 4, 2: 3, 3: 3}, {1: 4, 2: 3, 3: 3},
+        {1: 4, 2: 3, 3: 3, 4: 1}, {1: 4, 2: 3, 3: 3, 4: 1}, {1: 4, 2: 3, 3: 3, 4: 2}, {1: 4, 2: 3, 3: 3, 4: 2},
+        {1: 4, 2: 3, 3: 3, 4: 3, 5: 1}, {1: 4, 2: 3, 3: 3, 4: 3, 5: 1}, {1: 4, 2: 3, 3: 3, 4: 3, 5: 2}, {1: 4, 2: 3, 3: 3, 4: 3, 5: 2}
+    ] -%}
+    {%- set third_table = [
+        {}, {}, {1: 2}, {1: 3}, {1: 3}, {1: 3}, {1: 4, 2: 2}, {1: 4, 2: 2}, {1: 4, 2: 2}, {1: 4, 2: 3},
+        {1: 4, 2: 3}, {1: 4, 2: 3}, {1: 4, 2: 3, 3: 2}, {1: 4, 2: 3, 3: 2}, {1: 4, 2: 3, 3: 2}, {1: 4, 2: 3, 3: 3},
+        {1: 4, 2: 3, 3: 3}, {1: 4, 2: 3, 3: 3}, {1: 4, 2: 3, 3: 3, 4: 1}, {1: 4, 2: 3, 3: 3, 4: 1}
+    ] -%}
+    {%- set pact_table = [
+        (1, 1), (2, 1), (2, 2), (2, 2), (2, 3), (2, 3), (2, 4), (2, 4), (2, 5), (2, 5),
+        (3, 5), (3, 5), (3, 5), (3, 5), (3, 5), (3, 5), (4, 5), (4, 5), (4, 5), (4, 5)
+    ] -%}
+    {%- if is_warlock -%}
+        {%- set pact_count, pact_lvl = pact_table[lvl - 1] -%}
+        <div class="pc-spell-slots-bar" aria-label="Spell Slots">
+            <span class="pc-slots-heading">Spell Slots</span>
+            <div class="pc-slots-groups">
+                <div class="pc-slot-group" data-slot-level="{{ pact_lvl }}">
+                    <span class="pc-slot-lvl">Pact ({{ format_slot_ordinal(pact_lvl) }})</span>
+                    <span class="pc-slot-boxes" aria-label="{{ pact_count }} level {{ pact_lvl }} pact spell slots">
+                        {%- for _ in range(pact_count) -%}
+                        <span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span>
+                        {%- endfor -%}
+                    </span>
+                </div>
+                {%- for arc_lvl, unlock_lvl in [(6, 11), (7, 13), (8, 15), (9, 17)] -%}
+                {%- if lvl >= unlock_lvl -%}
+                <div class="pc-slot-group" data-slot-level="{{ arc_lvl }}">
+                    <span class="pc-slot-lvl">Arcanum {{ format_slot_ordinal(arc_lvl) }}</span>
+                    <span class="pc-slot-boxes" aria-label="1 level {{ arc_lvl }} Mystic Arcanum slot">
+                        <span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span>
+                    </span>
+                </div>
+                {%- endif -%}
+                {%- endfor -%}
+            </div>
+        </div>
+    {%- else -%}
+        {%- if is_third -%}
+            {%- set slots_map = third_table[lvl - 1] -%}
+        {%- elif is_half -%}
+            {%- set slots_map = half_table[lvl - 1] -%}
+        {%- elif is_full or (leveled_spells | length > 0) -%}
+            {%- set slots_map = full_table[lvl - 1] -%}
+        {%- else -%}
+            {%- set slots_map = {} -%}
+        {%- endif -%}
+        {%- if slots_map -%}
+        <div class="pc-spell-slots-bar" aria-label="Spell Slots">
+            <span class="pc-slots-heading">Spell Slots</span>
+            <div class="pc-slots-groups">
+                {%- for s_lvl, s_count in slots_map | dictsort -%}
+                <div class="pc-slot-group" data-slot-level="{{ s_lvl }}">
+                    <span class="pc-slot-lvl">{{ format_slot_ordinal(s_lvl) }}</span>
+                    <span class="pc-slot-boxes" aria-label="{{ s_count }} level {{ s_lvl }} spell slots">
+                        {%- for _ in range(s_count) -%}
+                        <span class="pc-slot-box" role="checkbox" aria-checked="false" tabindex="0" title="Click or check off when printed"></span>
+                        {%- endfor -%}
+                    </span>
+                </div>
+                {%- endfor -%}
+            </div>
+        </div>
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
 <div id="player_characters" class="section">
     <div class="section-header">
         <h2>11. Player Character Sheets</h2>
@@ -34,6 +149,7 @@
                         <h3 class="pc-name">{{ character.name }}</h3>
                         <div class="pc-title-actions">
                             <span class="pc-class-badge">{{ character.characterClass }} &bull; Level {{ character.level }}</span>
+                            <button type="button" class="edit-image-btn" data-image-target="playerCharacter" data-item-index="{{ loop.index0 }}" data-image-label="{{ character.name }} Portrait" data-image-url="{{ character.image.url if character.image else '' }}" data-image-prompt="{{ character.image.prompt if character.image else '' }}" data-image-description="{{ character.image.description if character.image else '' }}">&#10024; Edit Portrait</button>
                             <button type="button" class="edit-character-btn" data-character-index="{{ loop.index0 }}" data-character-name="{{ character.name }}">Edit Character</button>
                         </div>
                     </div>
@@ -145,36 +261,6 @@
                     </section>
 
                     <section class="pc-section-card">
-                        <h4 class="pc-card-title">Spellcasting</h4>
-                        {% if character.spells %}
-                        <table class="pc-table">
-                            <thead>
-                                <tr>
-                                    <th>Spell</th>
-                                    <th class="pc-col-num">Level</th>
-                                    <th class="pc-col-num">Bonus</th>
-                                    <th class="pc-col-num">Damage</th>
-                                    <th>Description</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for spell in character.spells %}
-                                <tr>
-                                    <td class="pc-cell-strong">{{ spell.name }}</td>
-                                    <td class="pc-col-num">{% if spell.level == 0 %}Cantrip{% else %}{{ spell.level }}{% endif %}</td>
-                                    <td class="pc-col-num">{% if spell.bonus %}{{ format_signed(spell.bonus) }}{% else %}&mdash;{% endif %}</td>
-                                    <td class="pc-col-num">{% if spell.damage %}{{ spell.damage }}{% else %}&mdash;{% endif %}</td>
-                                    <td>{{ spell.description }}</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                        {% else %}
-                        <p class="pc-empty">No spells prepared or known.</p>
-                        {% endif %}
-                    </section>
-
-                    <section class="pc-section-card">
                         <h4 class="pc-card-title">Equipment &amp; Currency</h4>
                         {% if character.equipment %}
                         <table class="pc-table">
@@ -215,6 +301,28 @@
                             </div>
                         </div>
                         {% endif %}
+                    </section>
+
+                    <section class="pc-section-card">
+                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
+                        <div class="pc-personality-grid">
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Personality Traits</span>
+                                <p>{{ character.personalityTraits }}</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Ideals</span>
+                                <p>{{ character.ideals }}</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Bonds</span>
+                                <p>{{ character.bonds }}</p>
+                            </div>
+                            <div class="pc-personality-item">
+                                <span class="pc-label">Flaws</span>
+                                <p>{{ character.flaws }}</p>
+                            </div>
+                        </div>
                     </section>
                 </div>
 
@@ -278,30 +386,70 @@
                             </div>
                         </dl>
                     </section>
-
-                    <section class="pc-section-card">
-                        <h4 class="pc-card-title">Personality &amp; Roleplay</h4>
-                        <div class="pc-personality-grid">
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Personality Traits</span>
-                                <p>{{ character.personalityTraits }}</p>
-                            </div>
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Ideals</span>
-                                <p>{{ character.ideals }}</p>
-                            </div>
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Bonds</span>
-                                <p>{{ character.bonds }}</p>
-                            </div>
-                            <div class="pc-personality-item">
-                                <span class="pc-label">Flaws</span>
-                                <p>{{ character.flaws }}</p>
-                            </div>
-                        </div>
-                    </section>
                 </div>
             </div>
+
+            {% if character.spells %}
+            {% set cantrip_list = character.spells | selectattr('level', 'equalto', 0) | list %}
+            {% set leveled_list = character.spells | rejectattr('level', 'equalto', 0) | list %}
+            {% set spell_bonuses = character.spells | map(attribute='bonus') | select('greaterthan', 0) | list %}
+            <section class="pc-section-card pc-spellcasting-card" aria-label="Spellcasting">
+                <div class="pc-spellcasting-header">
+                    <h4 class="pc-card-title">Spellcasting</h4>
+                    <div class="pc-spellcasting-summary">
+                        <span class="pc-spell-summary-pill">{{ character.spells | length }} Total</span>
+                        {% if cantrip_list %}
+                        <span class="pc-spell-summary-pill">Cantrips: {{ cantrip_list | length }}</span>
+                        {% endif %}
+                        {% if leveled_list %}
+                        <span class="pc-spell-summary-pill">Leveled: {{ leveled_list | length }}</span>
+                        {% endif %}
+                        {% if spell_bonuses %}
+                        <span class="pc-spell-summary-pill pc-spell-summary-atk">Spell Atk: {{ format_signed(spell_bonuses | max) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {{ render_spell_slots_bar(character) }}
+
+                <div class="pc-spell-groups">
+                    {% for spell_level, group_spells in character.spells | sort(attribute='name') | sort(attribute='level') | groupby('level') %}
+                    <div class="pc-spell-group">
+                        <div class="pc-spell-group-header">
+                            <span class="pc-spell-group-title">{{ format_spell_level_heading(spell_level) }}</span>
+                            <span class="pc-spell-group-count">{{ group_spells | length }}</span>
+                        </div>
+                        <div class="pc-spells-grid">
+                            {% for spell in group_spells %}
+                            <div class="pc-spell-card">
+                                <div class="pc-spell-card-header">
+                                    <span class="pc-spell-name">{{ spell.name }}</span>
+                                    <div class="pc-spell-badges">
+                                        <span class="pc-spell-badge pc-spell-badge-lvl">{% if spell.level == 0 %}Cantrip{% else %}Lvl {{ spell.level }}{% endif %}</span>
+                                        {% if spell.bonus %}
+                                        <span class="pc-spell-badge pc-spell-badge-atk">{{ format_signed(spell.bonus) }} Hit</span>
+                                        {% endif %}
+                                        {% if spell.damage %}
+                                        <span class="pc-spell-badge pc-spell-badge-dmg">Dmg {{ spell.damage }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if spell.description %}
+                                <p class="pc-spell-desc">{{ spell.description }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% else %}
+            <section class="pc-section-card pc-spellcasting-card pc-spellcasting-empty" aria-label="Spellcasting">
+                <h4 class="pc-card-title">Spellcasting</h4>
+                <p class="pc-empty">No spells prepared or known.</p>
+            </section>
+            {% endif %}
         </article>
         {% endfor %}
     </div>

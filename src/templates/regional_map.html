@@ -1,7 +1,10 @@
 <div id="regional_map" class="section">
     <div class="section-header">
         <h2>6. Regional Map</h2>
-        <button type="button" class="edit-section-btn" data-section-id="regional_map" data-section-label="6. Regional Map">Edit</button>
+        <div class="section-header-actions">
+            <button type="button" class="edit-image-btn" data-image-target="regionalMap" data-image-label="Regional Map" data-image-url="{{ mapImagePrompt.url }}" data-image-prompt="{{ mapImagePrompt.prompt }}" data-image-description="{{ mapImagePrompt.description }}">&#10024; Edit Map Image</button>
+            <button type="button" class="edit-section-btn" data-section-id="regional_map" data-section-label="6. Regional Map">Edit</button>
+        </div>
     </div>
     <div class="map-container">
         <img src="{{ mapImagePrompt.url }}" alt="{{ mapImagePrompt.description }}" class="center" width="100%" />

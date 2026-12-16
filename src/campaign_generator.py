@@ -9,7 +9,7 @@ import base64
 import logging
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from pydantic import ValidationError, create_model
+from pydantic import BaseModel, Field, ValidationError, create_model
 from gemini_text_client import GeminiTextClient
 from campaign import (
     CampaignSchema,
@@ -23,6 +23,14 @@ from replicate_image_client import ReplicateImageClient
 from mock_text_client import MockTextClient
 from mock_image_client import MockImageClient
 from runware_image_client import RunwareImageClient
+from campaign_storage import resolve_images_for_pdf, resolve_seed_image_for_ai_edit
+from character_spells import (
+    enforce_character_creation_spells,
+    enforce_party_creation_spells,
+    format_character_creation_spell_rules_for_prompt,
+)
+from open5e_client import Open5eClient, get_open5e_client
+from wizard_spells import format_wizard_spells_for_prompt
 import campaign_generator as campaign_generator_utils
 
 
@@ -93,8 +101,9 @@ class CampaignGenerator:
         },
     }
 
-    def __init__(self):
+    def __init__(self, open5e_client: Open5eClient | None = None):
         self.campaign = Campaign()
+        self.open5e_client = open5e_client or get_open5e_client()
 
         if "FLASK_DEBUG" in os.environ and os.environ["FLASK_DEBUG"] == "1":
             self.image_client = MockImageClient()
@@ -133,16 +142,22 @@ class CampaignGenerator:
         cls,
         campaign_json: dict,
         fetch_remote_images: bool = True,
+        campaigns_dir: Path | str | None = None,
     ) -> bytes:
         """Render campaign JSON to a styled PDF document using WeasyPrint."""
         import weasyprint
 
+        render_payload = (
+            resolve_images_for_pdf(campaign_json, campaigns_dir)
+            if campaigns_dir is not None
+            else campaign_json
+        )
         env = Environment(
             loader=FileSystemLoader(cls.templates_path),
             autoescape=select_autoescape(["html", "js", "j2"]),
         )
         pdf_template = env.get_template("campaign_pdf_template.html")
-        rendered_html = html.unescape(pdf_template.render(campaign_json))
+        rendered_html = html.unescape(pdf_template.render(render_payload))
 
         allowed_protocols = (
             ("http", "https", "data", "file")
@@ -164,8 +179,24 @@ class CampaignGenerator:
     def generate_campaign(self, parameter_dict):
         """this method uses AI and templates to create a DnD Campaign in HTML format"""
 
+        prompt_context = dict(parameter_dict)
+        prompt_level = _parse_positive_int(
+            parameter_dict.get("characterLevel"), fallback=1, maximum=20
+        ) or 1
+        prompt_context.setdefault(
+            "open5eRulesReference",
+            self.open5e_client.format_rules_guidance_for_campaign_prompt(prompt_level),
+        )
+        prompt_context.setdefault(
+            "characterSpellRulesReference",
+            format_character_creation_spell_rules_for_prompt(prompt_level),
+        )
+        prompt_context.setdefault(
+            "wizardSpellsReference", format_wizard_spells_for_prompt(prompt_level)
+        )
+
         # Render the template with the provided data
-        prompt = self.campaign_template.render(parameter_dict)
+        prompt = self.campaign_template.render(prompt_context)
         clean_prompt = prompt.replace("\n", " ")
 
         campaign_json_string = self.text_client.generate_text(
@@ -190,6 +221,17 @@ class CampaignGenerator:
                 party_size=target_party_size,
                 character_level=target_level,
             )
+        if target_level is not None:
+            clean_campaign_json["characterLevel"] = target_level
+
+        enforce_party_creation_spells(
+            clean_campaign_json.get("playerCharacters") or [],
+            open5e_client=self.open5e_client,
+        )
+
+        clean_campaign_json["originalInputs"] = normalize_campaign_inputs(
+            parameter_dict, fallback_campaign=clean_campaign_json
+        )
 
         self.campaign.json = clean_campaign_json
         # print(self.gemini_client.generate_text())
@@ -201,6 +243,121 @@ class CampaignGenerator:
         )
         logger.debug("returning campaign")
 
+        return self.campaign
+
+    def update_campaign_from_inputs(
+        self,
+        campaign_json: dict,
+        parameter_dict: dict,
+    ) -> Campaign:
+        """Update an existing campaign in place when its starting inputs are modified."""
+        if not isinstance(campaign_json, dict):
+            raise ValueError("Existing campaign data must be a JSON object.")
+        if not isinstance(parameter_dict, dict) or not parameter_dict:
+            raise ValueError("Updated campaign inputs are required.")
+
+        previous_inputs = extract_campaign_inputs(campaign_json)
+        new_inputs = normalize_campaign_inputs(
+            parameter_dict, fallback_campaign=campaign_json
+        )
+
+        changed_lines: list[str] = []
+        label_map = (
+            ("campaignSetting", "Campaign Setting"),
+            ("partySize", "Party Size"),
+            ("characterLevel", "Character Level"),
+            ("numberOfSessions", "Number of Sessions"),
+            ("numberOfHoursPerSession", "Hours Per Session"),
+            ("storyLine", "Story Line"),
+        )
+        for key, label in label_map:
+            if str(previous_inputs.get(key, "")).strip() != str(new_inputs.get(key, "")).strip():
+                changed_lines.append(
+                    f"- {label}: '{previous_inputs.get(key, '')}' -> '{new_inputs.get(key, '')}'"
+                )
+
+        changes_summary = (
+            "\n".join(changed_lines)
+            if changed_lines
+            else "- Refresh and harmonize the campaign with the provided starting inputs."
+        )
+
+        existing_image_urls = self._collect_existing_image_urls(campaign_json)
+        existing_step_media: dict[int, list] = {}
+        for idx, step in enumerate(campaign_json.get("mainPlotSteps") or []):
+            if isinstance(step, dict) and isinstance(step.get("media"), list) and step["media"]:
+                existing_step_media[idx] = copy.deepcopy(step["media"])
+
+        campaign_for_prompt = copy.deepcopy(campaign_json)
+        campaign_for_prompt.pop("originalInputs", None)
+
+        updated_level = _parse_positive_int(
+            new_inputs.get("characterLevel"), fallback=1, maximum=20
+        ) or 1
+        open5e_guidance = self.open5e_client.format_rules_guidance_for_campaign_prompt(
+            updated_level, include_live_samples=False
+        )
+        spell_creation_guidance = format_character_creation_spell_rules_for_prompt(
+            updated_level
+        )
+
+        prompt_with_instructions = (
+            f"{UPDATE_CAMPAIGN_INPUTS_MARKER}\n"
+            f"Revised starting inputs:\n"
+            f"- Campaign Setting: {new_inputs['campaignSetting']}\n"
+            f"- Party Size: {new_inputs['partySize']} players\n"
+            f"- Character Level: {new_inputs['characterLevel']}\n"
+            f"- Number of Sessions: {new_inputs['numberOfSessions']}\n"
+            f"- Hours Per Session: {new_inputs['numberOfHoursPerSession']}\n"
+            f"- Story Line: {new_inputs['storyLine']}\n\n"
+            f"Changes from previous inputs:\n{changes_summary}\n\n"
+            f"{open5e_guidance}\n\n"
+            f"{spell_creation_guidance}\n\n"
+            "Instructions:\n"
+            "1. Evolve this existing campaign in place so it reflects the revised starting inputs "
+            "while preserving existing continuity, subsections, NPCs, and character identity wherever they still fit.\n"
+            f"2. Ensure `playerCharacters` contains exactly {new_inputs['partySize']} distinct "
+            f"level-{new_inputs['characterLevel']} characters and `partySize` is {new_inputs['partySize']}.\n"
+            f"3. Ensure `mainPlotSteps` fits {new_inputs['numberOfSessions']} session(s) of "
+            f"{new_inputs['numberOfHoursPerSession']} hour(s) each.\n"
+            "4. Preserve existing image 'prompt' and 'url' values unless a visual element actually changed.\n"
+            "5. Respond ONLY with valid JSON matching the CampaignSchema. Text should be HTML.\n\n"
+            f"{json.dumps(campaign_for_prompt)}"
+        )
+
+        updated_json_string = self.text_client.generate_text(
+            prompt=prompt_with_instructions,
+            schema=CampaignSchema.model_json_schema(),
+        )
+        updated_campaign = string_to_json(updated_json_string)
+
+        # Preserve any user-added plot step media that the model did not include
+        for idx, step in enumerate(updated_campaign.get("mainPlotSteps") or []):
+            if isinstance(step, dict) and idx in existing_step_media:
+                if not isinstance(step.get("media"), list) or not step["media"]:
+                    step["media"] = existing_step_media[idx]
+
+        target_party_size = new_inputs["partySize"]
+        target_level = new_inputs["characterLevel"]
+        updated_campaign["partySize"] = target_party_size
+        updated_campaign["characterLevel"] = target_level
+        self._ensure_party_character_sheets(
+            updated_campaign,
+            party_size=target_party_size,
+            character_level=target_level,
+        )
+        enforce_party_creation_spells(
+            updated_campaign.get("playerCharacters") or [],
+            open5e_client=self.open5e_client,
+        )
+
+        self._sync_section_images(updated_campaign, existing_image_urls)
+        updated_campaign["originalInputs"] = new_inputs
+
+        self.campaign.json = updated_campaign
+        self.campaign.html = html.unescape(
+            self.html_template.render(self.campaign.json)
+        )
         return self.campaign
 
     def _ensure_party_character_sheets(
@@ -237,6 +394,8 @@ class CampaignGenerator:
                 for pc in existing
                 if isinstance(pc, dict)
             ]
+            spell_creation_rules = format_character_creation_spell_rules_for_prompt(level or 1)
+            wizard_ref = format_wizard_spells_for_prompt(level or 1)
             refill_prompt = (
                 f"Generate exactly {missing_count} additional distinct D&D 5e player character sheet(s) "
                 f"at level {level} for this campaign so the full party has {party_size} players.\n"
@@ -247,6 +406,8 @@ class CampaignGenerator:
                 f"{json.dumps(existing_summary)}\n"
                 "Each character MUST include complete stats, skills, attacks, spells (if spellcaster), "
                 "equipment, features, proficiencies, money, personality traits, and a detailed portrait image prompt.\n"
+                f"{spell_creation_rules}\n"
+                f"For any Wizard character, choose spells only from this official list:\n{wizard_ref}\n"
                 f"Respond ONLY with valid JSON matching the PlayerCharacterBatch schema containing "
                 f"exactly {missing_count} item(s) in 'playerCharacters'."
             )
@@ -263,6 +424,10 @@ class CampaignGenerator:
             generated_chars = [pc.model_dump() for pc in parsed_batch.playerCharacters]
             if not generated_chars:
                 break
+            enforce_party_creation_spells(
+                generated_chars,
+                open5e_client=self.open5e_client,
+            )
             existing.extend(generated_chars[:missing_count])
 
     def sync_party_character_sheets(
@@ -968,6 +1133,19 @@ class CampaignGenerator:
             for idx, pc in enumerate(characters)
             if idx != character_index and isinstance(pc, dict)
         ]
+        target_class_raw = str(target_pc.get("characterClass") or "")
+        pc_level = _parse_positive_int(target_pc.get("level"), fallback=1, maximum=20) or 1
+        class_spell_guidance = format_character_creation_spell_rules_for_prompt(
+            pc_level,
+            character_class=target_class_raw or None,
+            stats=target_pc.get("stats") if isinstance(target_pc.get("stats"), dict) else None,
+        )
+        wizard_spell_guidance = ""
+        if "wizard" in target_class_raw.lower() or "wizard" in prompt.lower():
+            wizard_spell_guidance = (
+                f"Official Wizard spells reference (use only legal Wizard spells for this character's level):\n"
+                f"{format_wizard_spells_for_prompt(pc_level)}\n"
+            )
         ai_prompt = (
             f"Edit Player Character {character_index + 1} "
             f"(\"{target_pc.get('name', '')}\") in this D&D 5e campaign.\n"
@@ -975,6 +1153,10 @@ class CampaignGenerator:
             f"Campaign setting: {campaign_json.get('setting', '')}\n"
             f"Other party members (do NOT duplicate their names): {json.dumps(other_members)}\n"
             f"User character edit request: {prompt.strip()}\n"
+            "Follow official D&D 5e rules and stats from Open5e (https://open5e.com/) for ability modifiers, "
+            "proficiency bonus, armor class, hit points, and spell slots.\n"
+            f"{class_spell_guidance}\n"
+            f"{wizard_spell_guidance}"
             "Preserve the character's existing image 'prompt' and 'url' unless the user explicitly "
             "requests a visual/portrait change.\n"
             "Respond ONLY with valid JSON matching the PlayerCharacter schema.\n"
@@ -985,6 +1167,7 @@ class CampaignGenerator:
             schema=PlayerCharacter.model_json_schema(),
         )
         updated_pc = PlayerCharacter.model_validate(string_to_json(raw_response)).model_dump()
+        enforce_character_creation_spells(updated_pc, open5e_client=self.open5e_client)
 
         merged_campaign = copy.deepcopy(campaign_json)
         merged_campaign["playerCharacters"][character_index] = updated_pc
@@ -1159,6 +1342,198 @@ class CampaignGenerator:
             "updatedSectionLabels": labels,
         }
 
+    def edit_campaign_image(
+        self,
+        campaign_json: dict,
+        target_type: str,
+        instruction: str,
+        mode: str = "edit",
+        strength: float = 0.65,
+        item_index: int | None = None,
+        step_index: int | None = None,
+        media_index: int | None = None,
+        aspect_ratio: str = "auto",
+        campaigns_dir: Path | str | None = None,
+    ) -> dict:
+        """Use AI to refine a campaign image's prompt and generate an edited/regenerated image."""
+        if not isinstance(campaign_json, dict):
+            raise ValueError("Campaign data must be a JSON object.")
+        if not isinstance(instruction, str) or not instruction.strip():
+            raise ValueError("Please describe how you want the AI to edit this image.")
+        if mode not in ("edit", "regenerate"):
+            raise ValueError(f"Unsupported image edit mode: {mode}")
+
+        normalized_aspect = (aspect_ratio or "auto").strip().lower()
+        if normalized_aspect not in ("auto", "square", "landscape", "panoramic", "portrait"):
+            raise ValueError(f"Unsupported aspect ratio: {aspect_ratio}")
+
+        cleaned_instruction = instruction.strip()
+        clamped_strength = max(0.25, min(0.95, float(strength)))
+        merged = copy.deepcopy(campaign_json)
+
+        section_id, target_dict, entity_label = self._resolve_image_target(
+            merged,
+            target_type=target_type,
+            item_index=item_index,
+            step_index=step_index,
+            media_index=media_index,
+        )
+
+        current_url = str(target_dict.get("url") or "").strip()
+        current_prompt = str(target_dict.get("prompt") or target_dict.get("description") or "").strip()
+        current_description = str(target_dict.get("description") or "").strip()
+
+        refine_prompt = (
+            f"{IMAGE_EDIT_PROMPT_MARKER}\n"
+            f"Campaign Title: {merged.get('title', '')}\n"
+            f"Campaign Setting: {merged.get('setting', '')}\n"
+            f"Image Subject: {entity_label}\n"
+            f"Edit Mode: {'Edit existing image with clearly visible changes' if mode == 'edit' else 'Regenerate fresh image'}\n"
+            f"Current Prompt: {current_prompt or '(none)'}\n"
+            f"Current Description: {current_description or '(none)'}\n"
+            f"User Visual Edit Request: {cleaned_instruction}\n\n"
+            "Return ONLY valid JSON matching the schema with:\n"
+            "- `prompt`: a vivid, concrete Dungeons & Dragons art prompt that prominently applies every change "
+            "requested by the user (do not just repeat the old prompt).\n"
+            "- `description`: a concise updated 1-2 sentence caption describing the edited image.\n"
+        )
+
+        raw_refined = self.text_client.generate_text(
+            prompt=refine_prompt,
+            schema=ImageEditPromptSchema.model_json_schema(),
+        )
+        refined = ImageEditPromptSchema.model_validate(string_to_json(raw_refined))
+        new_prompt = refined.prompt.strip() or f"{current_prompt}. {cleaned_instruction}".strip(". ")
+        new_description = refined.description.strip() or current_description or cleaned_instruction
+
+        context_str = (
+            f"Title: {merged.get('title', '')} Setting: {merged.get('setting', '')} "
+            f"Subject: {entity_label}"
+        )
+        seed_image_for_edit = resolve_seed_image_for_ai_edit(current_url, campaigns_dir)
+        if hasattr(self.image_client, "edit_image"):
+            new_url = self.image_client.edit_image(
+                prompt=new_prompt,
+                context=context_str,
+                seed_image_url=seed_image_for_edit or None,
+                mode=mode,
+                strength=clamped_strength,
+                instruction=cleaned_instruction,
+                aspect_ratio=normalized_aspect,
+            )
+        else:
+            generated = self.image_client.generate_images(
+                [{"prompt": new_prompt, "context": context_str, "aspectRatio": normalized_aspect}]
+            )
+            new_url = generated.get(new_prompt) or next(iter(generated.values()), "")
+
+        if not new_url:
+            raise ValueError("Image generation did not return an image URL.")
+
+        target_dict["url"] = new_url
+        target_dict["prompt"] = new_prompt
+        target_dict["description"] = _escape_angle_brackets(new_description)
+
+        self.campaign.json = merged
+        section_template = self.env.get_template(self.EDITABLE_SECTIONS[section_id]["template"])
+        section_html = html.unescape(section_template.render(self.campaign.json))
+
+        return {
+            "sectionId": section_id,
+            "sectionHtml": section_html,
+            "previousUrl": current_url,
+            "image": {
+                "url": target_dict["url"],
+                "prompt": target_dict["prompt"],
+                "description": target_dict["description"],
+            },
+        }
+
+    @staticmethod
+    def _resolve_image_target(
+        campaign_json: dict,
+        target_type: str,
+        item_index: int | None = None,
+        step_index: int | None = None,
+        media_index: int | None = None,
+    ) -> tuple[str, dict, str]:
+        """Locate the mutable image dict, owning section ID, and human-readable label."""
+        if target_type == "startingPoint":
+            img = campaign_json.get("startingPointImage")
+            if not isinstance(img, dict):
+                img = {"description": "", "prompt": "", "url": ""}
+                campaign_json["startingPointImage"] = img
+            return "start", img, "Starting Point Scene"
+
+        if target_type == "regionalMap":
+            img = campaign_json.get("mapImagePrompt")
+            if not isinstance(img, dict):
+                img = {"description": "", "prompt": "", "url": ""}
+                campaign_json["mapImagePrompt"] = img
+            return "regional_map", img, "Regional Map"
+
+        if target_type == "plotMedia":
+            steps = campaign_json.get("mainPlotSteps")
+            if (
+                isinstance(step_index, bool)
+                or not isinstance(step_index, int)
+                or not isinstance(steps, list)
+                or not (0 <= step_index < len(steps))
+            ):
+                raise ValueError(f"Main Plot Step index out of range: {step_index}")
+            media_list = steps[step_index].get("media")
+            if (
+                isinstance(media_index, bool)
+                or not isinstance(media_index, int)
+                or not isinstance(media_list, list)
+                or not (0 <= media_index < len(media_list))
+            ):
+                raise ValueError(f"Plot media index out of range: {media_index}")
+            media_item = media_list[media_index]
+            label = (
+                media_item.get("title")
+                or f"Step {step_index + 1} {'Map' if media_item.get('kind') == 'map' else 'Image'}"
+            )
+            return "mainplot", media_item, label
+
+        list_targets = {
+            "npc": ("npcs", "mainCharacters", "NPC"),
+            "monster": ("monsters", "monsters", "Monster"),
+            "reward": ("rewards", "rewardsList", "Reward"),
+            "magicItem": ("magicItems", "generatedMagicItems", "Magic Item"),
+            "playerCharacter": ("player_characters", "playerCharacters", "Player Character"),
+        }
+        if target_type not in list_targets:
+            raise ValueError(f"Unsupported image target type: {target_type}")
+
+        section_id, list_key, fallback_kind = list_targets[target_type]
+        items = campaign_json.get(list_key)
+        if (
+            isinstance(item_index, bool)
+            or not isinstance(item_index, int)
+            or not isinstance(items, list)
+            or not (0 <= item_index < len(items))
+        ):
+            raise ValueError(f"{fallback_kind} index out of range: {item_index}")
+
+        entity = items[item_index]
+        if not isinstance(entity.get("image"), dict):
+            entity["image"] = {"description": "", "prompt": "", "url": ""}
+        label = str(entity.get("name") or f"{fallback_kind} #{item_index + 1}")
+        return section_id, entity["image"], label
+
+
+class ImageEditPromptSchema(BaseModel):
+    """Structured prompt refinement returned by the AI text model for image editing."""
+
+    prompt: str = Field(description="Detailed updated visual prompt for image generation/editing.")
+    description: str = Field(description="Concise updated caption describing the edited image.")
+
+
+IMAGE_EDIT_PROMPT_MARKER = (
+    "Refine this D&D campaign image prompt based on the Dungeon Master's visual edit instruction."
+)
+
 
 SCRIPT_TAG_RE = re.compile(r"<\s*script\b[^>]*>.*?<\s*/\s*script\s*>", re.IGNORECASE | re.DOTALL)
 
@@ -1226,6 +1601,113 @@ def string_to_json(input_string):
     clean_json = json.loads(clean_string)
 
     return clean_json
+
+
+UPDATE_CAMPAIGN_INPUTS_MARKER = (
+    "Update this existing D&D 5e campaign in place based on revised starting inputs."
+)
+_HTML_TAG_STRIP_RE = re.compile(r"<[^>]+>")
+
+
+def _plain_text(raw: object) -> str:
+    if not isinstance(raw, str):
+        return ""
+    return re.sub(r"\s+", " ", _HTML_TAG_STRIP_RE.sub(" ", raw)).strip()
+
+
+def normalize_campaign_inputs(
+    parameter_dict: dict | None,
+    fallback_campaign: dict | None = None,
+) -> dict:
+    """Normalize campaign starting inputs into a consistent, typed dictionary."""
+    params = parameter_dict if isinstance(parameter_dict, dict) else {}
+    fallback = fallback_campaign if isinstance(fallback_campaign, dict) else {}
+    existing_orig = (
+        fallback.get("originalInputs")
+        if isinstance(fallback.get("originalInputs"), dict)
+        else {}
+    )
+
+    setting = str(
+        params.get("campaignSetting")
+        or existing_orig.get("campaignSetting")
+        or fallback.get("setting")
+        or "Forgotten Realms"
+    ).strip()
+
+    pcs = fallback.get("playerCharacters") if isinstance(fallback.get("playerCharacters"), list) else []
+    fallback_party = _parse_positive_int(
+        existing_orig.get("partySize"),
+        fallback=_parse_positive_int(
+            fallback.get("partySize"),
+            fallback=len(pcs) if pcs else 4,
+            maximum=10,
+        ),
+        maximum=10,
+    )
+    party_size = _parse_positive_int(params.get("partySize"), fallback=fallback_party or 4, maximum=10) or 4
+
+    first_pc_level = (
+        pcs[0].get("level") if pcs and isinstance(pcs[0], dict) else None
+    )
+    fallback_level = _parse_positive_int(
+        existing_orig.get("characterLevel"),
+        fallback=_parse_positive_int(
+            fallback.get("characterLevel"),
+            fallback=_parse_positive_int(first_pc_level, fallback=2, maximum=20),
+            maximum=20,
+        ),
+        maximum=20,
+    )
+    character_level = (
+        _parse_positive_int(params.get("characterLevel"), fallback=fallback_level or 2, maximum=20)
+        or 2
+    )
+
+    steps = fallback.get("mainPlotSteps") if isinstance(fallback.get("mainPlotSteps"), list) else []
+    fallback_sessions = _parse_positive_int(
+        existing_orig.get("numberOfSessions"),
+        fallback=len(steps) if steps else 4,
+        maximum=50,
+    )
+    sessions = (
+        _parse_positive_int(params.get("numberOfSessions"), fallback=fallback_sessions or 4, maximum=50)
+        or 4
+    )
+
+    fallback_hours = _parse_positive_int(
+        existing_orig.get("numberOfHoursPerSession"),
+        fallback=3,
+        maximum=24,
+    )
+    hours = (
+        _parse_positive_int(
+            params.get("numberOfHoursPerSession"), fallback=fallback_hours or 3, maximum=24
+        )
+        or 3
+    )
+
+    story_line = str(
+        params.get("storyLine")
+        or existing_orig.get("storyLine")
+        or _plain_text(fallback.get("setup"))
+        or _plain_text(fallback.get("history"))
+        or ""
+    ).strip()
+
+    return {
+        "campaignSetting": setting,
+        "partySize": party_size,
+        "characterLevel": character_level,
+        "numberOfSessions": sessions,
+        "numberOfHoursPerSession": hours,
+        "storyLine": story_line,
+    }
+
+
+def extract_campaign_inputs(campaign_json: dict) -> dict:
+    """Return the stored or derived starting inputs for a saved campaign."""
+    return normalize_campaign_inputs(None, fallback_campaign=campaign_json)
 
 
 def replace_item(obj, key, replace_value):

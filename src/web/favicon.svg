@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="d20Top" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c91d1d" />
+      <stop offset="100%" stop-color="#7c0a0a" />
+    </linearGradient>
+    <linearGradient id="d20Center" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#b91616" />
+      <stop offset="100%" stop-color="#690606" />
+    </linearGradient>
+    <linearGradient id="d20Dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5a0505" />
+      <stop offset="100%" stop-color="#2e0202" />
+    </linearGradient>
+    <linearGradient id="goldEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0a6" />
+      <stop offset="50%" stop-color="#d4af37" />
+      <stop offset="100%" stop-color="#8c6718" />
+    </linearGradient>
+  </defs>
+  <!-- Outer icosahedron silhouette -->
+  <polygon points="32,3 58,18 58,46 32,61 6,46 6,18" fill="#4a0404" stroke="url(#goldEdge)" stroke-width="2.6" stroke-linejoin="round" />
+  <!-- Upper & side facets -->
+  <polygon points="32,3 58,18 48,25 32,14" fill="url(#d20Top)" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="32,3 32,14 16,25 6,18" fill="#a61313" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="58,18 58,46 48,25" fill="#700707" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="6,18 16,25 6,46" fill="#820b0b" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="58,46 32,61 48,25" fill="url(#d20Dark)" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <polygon points="6,46 16,25 32,61" fill="#520404" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <!-- Central upward-facing front triangle -->
+  <polygon points="32,14 52,46 12,46" fill="url(#d20Center)" stroke="url(#goldEdge)" stroke-width="2" stroke-linejoin="round" />
+  <!-- Bottom center facet -->
+  <polygon points="12,46 52,46 32,61" fill="#3a0303" stroke="#d4af37" stroke-width="1.2" stroke-linejoin="round" />
+  <!-- Bold engraved gold 20 -->
+  <text x="32" y="39" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="19" fill="#220202" dy="1.4">20</text>
+  <text x="32" y="39" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="19" fill="#ffe484">20</text>
+</svg>

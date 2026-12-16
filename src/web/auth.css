@@ -1,0 +1,206 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #2b2118;
+    background-color: #21120e;
+    background-image:
+        radial-gradient(circle at top, rgba(197, 160, 89, 0.2), transparent 55%),
+        linear-gradient(rgba(30, 16, 12, 0.86), rgba(20, 10, 8, 0.94)),
+        url('/images/adventures2.jpg');
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+}
+
+.auth-shell {
+    width: 100%;
+    max-width: 440px;
+}
+
+.auth-card {
+    background: linear-gradient(180deg, #faf3e1 0%, #f3e8cc 100%);
+    border: 2.5px solid #c5a059;
+    border-radius: 12px;
+    box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    padding: 28px 28px 24px;
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.auth-crest {
+    display: inline-block;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
+}
+
+.auth-header h1 {
+    margin: 0;
+    font-family: 'MedievalSharp', 'Cinzel', Georgia, serif;
+    font-size: 28px;
+    color: #8b0000;
+    letter-spacing: 0.4px;
+}
+
+.auth-subtitle {
+    margin: 6px 0 0;
+    font-size: 13.5px;
+    color: #5c4033;
+    line-height: 1.45;
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #e6d7b4;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid #cbb17d;
+    margin-bottom: 18px;
+}
+
+.auth-tab {
+    text-align: center;
+    text-decoration: none;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #5c4033;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-tab:hover {
+    color: #8b0000;
+}
+
+.auth-tab.is-active {
+    background: #8b0000;
+    color: #fff9ec;
+    box-shadow: 0 2px 6px rgba(139, 0, 0, 0.28);
+}
+
+.auth-notice {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: #fff9e6;
+    border: 1px solid #c5a059;
+    color: #4a3518;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.auth-notice a {
+    color: #8b0000;
+    font-weight: 700;
+}
+
+.auth-error {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: #fdecea;
+    border: 1px solid #c62828;
+    color: #8e1515;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.auth-field label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #4a2c2a;
+}
+
+.auth-field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1.5px solid #bfa473;
+    background: #fffdf7;
+    color: #2b2118;
+    font-size: 14.5px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-field input:focus {
+    outline: none;
+    border-color: #8b0000;
+    box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.14);
+}
+
+.auth-hint {
+    font-size: 11.5px;
+    color: #6b5440;
+}
+
+.auth-submit-btn {
+    margin-top: 4px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid #d4af37;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #8b0000 0%, #5e0c0c 100%);
+    color: #fff6dc;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(94, 12, 12, 0.35);
+    transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.auth-submit-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.auth-submit-btn:active {
+    transform: translateY(0);
+}
+
+.auth-footer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #d6c39b;
+    text-align: center;
+    font-size: 13px;
+    color: #5c4033;
+}
+
+.auth-footer a {
+    color: #8b0000;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
