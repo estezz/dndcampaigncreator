@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Auto-Play Chronicle — {{ campaign_title }}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/autoplay.css?v=1">
+</head>
+<body data-campaign-id="{{ campaign_id }}">
+    <header class="autoplay-topbar">
+        <div class="autoplay-topbar-left">
+            {% if is_owner is not defined or is_owner %}
+            <a class="nav-pill" href="/campaigns/{{ campaign_id }}">&larr; View Campaign</a>
+            {% endif %}
+            <a class="nav-pill nav-pill-secondary" href="/">All Campaigns</a>
+            {% if is_published and published_by and (is_owner is defined and not is_owner) %}
+            <span class="user-badge">Published by {{ published_by }}</span>
+            {% endif %}
+        </div>
+        <div class="autoplay-topbar-center">
+            <h1 class="autoplay-title">{{ campaign_title }}</h1>
+            {% if campaign_setting %}
+            <p class="autoplay-subtitle">{{ campaign_setting }} &bull; {{ sessions_count }} Sessions &times; {{ hours_per_session }}h (2&ndash;5 Turns/Hr: Roleplay &amp; Battle) &rarr; PDF</p>
+            {% else %}
+            <p class="autoplay-subtitle">{{ sessions_count }} Sessions &times; {{ hours_per_session }}h (2&ndash;5 Turns/Hr: Roleplay &amp; Battle) &rarr; PDF Chronicle</p>
+            {% endif %}
+        </div>
+        <div class="autoplay-topbar-right">
+            {% if current_user %}
+            <span class="user-badge">{{ current_user.displayName }}</span>
+            {% endif %}
+            <a class="nav-pill nav-pill-play" href="/campaigns/{{ campaign_id }}/play">&#9876; Play Yourself</a>
+        </div>
+    </header>
+
+    <main class="autoplay-shell">
+        <!-- TOP CARD: In-Memory AI Playthrough & PDF Creation Progress (No Chat Shown) -->
+        <section id="autoplayProgressPanel" class="progress-panel" aria-live="polite">
+            <div class="progress-panel-header">
+                <div>
+                    <span id="jobStatusBadge" class="status-badge is-running">Simulating in Memory</span>
+                    <h2 id="jobHeading" class="progress-heading">AI Party is Playing Your Campaign&hellip;</h2>
+                </div>
+                <div class="progress-controls">
+                    <label class="inline-control" for="turnsPerHourSelect">
+                        <span>Pace</span>
+                        <select id="turnsPerHourSelect" class="mini-select">
+                            <option value="auto" selected>Dynamic (2&ndash;5 turns/hr)</option>
+                            <option value="2">2 turns / hr (Brisk)</option>
+                            <option value="3">3 turns / hr (Standard)</option>
+                            <option value="4">4 turns / hr (Detailed)</option>
+                            <option value="5">5 turns / hr (Epic)</option>
+                        </select>
+                    </label>
+                    <label class="inline-checkbox" title="Generate scene artwork during the playthrough (takes slightly longer)">
+                        <input type="checkbox" id="includeSceneArtToggle" />
+                        <span>Scene Art</span>
+                    </label>
+                    <button type="button" id="restartAutoplayBtn" class="action-btn action-btn-secondary">Run Again</button>
+                </div>
+            </div>
+
+            <div class="progress-bar-track" role="progressbar" id="autoplayProgressTrack" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="autoplayProgressFill" class="progress-bar-fill" style="width: 4%;"></div>
+            </div>
+
+            <div class="progress-meta-row">
+                <span id="jobStageText" class="progress-stage-text">Initializing AI Dungeon Master &amp; party in memory&hellip;</span>
+                <span id="jobPercentText" class="progress-percent-text">0%</span>
+            </div>
+
+            <!-- Ready-to-Download Offer (revealed when PDF is ready) -->
+            <div id="pdfReadyBanner" class="pdf-ready-banner" style="display: none;">
+                <div class="pdf-ready-copy">
+                    <h3>&#128220; Your AI Adventure Chronicle PDF is Ready!</h3>
+                    <p id="pdfReadySummary" class="pdf-ready-summary"></p>
+                    <p id="pdfReadyEpilogue" class="pdf-ready-epilogue"></p>
+                </div>
+                <div class="pdf-ready-actions">
+                    <a id="downloadChroniclePdfBtn" class="action-btn action-btn-download" href="#" download>
+                        &#11015; Download Chronicle PDF
+                    </a>
+                </div>
+            </div>
+
+            <div id="autoplayErrorBanner" class="error-banner" role="alert" style="display: none;"></div>
+        </section>
+
+        <!-- BOTTOM CARD: Playable D&D Battle Mini-Game while the PDF is being created -->
+        <section id="battleArenaPanel" class="battle-panel" aria-label="D&D Battle Mini-Game">
+            <div class="battle-panel-header">
+                <div>
+                    <h2 class="battle-heading">&#9876; Play a D&amp;D Battle While Your PDF Is Forged</h2>
+                    <p class="battle-subheading">Fight escalating waves of campaign monsters using real D&amp;D 5e rolls &mdash; keys <strong>1&ndash;5</strong> for quick actions!</p>
+                </div>
+                <div class="battle-hero-picker">
+                    <label for="battleHeroSelect">Champion:</label>
+                    <select id="battleHeroSelect" class="mini-select"></select>
+                </div>
+            </div>
+
+            <div class="battle-scoreboard">
+                <div class="score-pill">Wave <strong id="battleWaveNum">1</strong></div>
+                <div class="score-pill">Slain <strong id="battleSlainCount">0</strong></div>
+                <div class="score-pill">Damage <strong id="battleTotalDamage">0</strong></div>
+                <div class="score-pill">Crits <strong id="battleCritCount">0</strong></div>
+                <div class="score-pill score-pill-charge">Smite Surge <strong id="battleChargePct">0%</strong></div>
+            </div>
+
+            <div class="battle-stage-wrap">
+                <canvas id="battleArenaCanvas" class="battle-canvas" width="760" height="250" aria-label="Interactive D&D Battle Arena"></canvas>
+                <div id="battleOutcomeOverlay" class="battle-outcome-overlay" style="display: none;">
+                    <div class="battle-outcome-card">
+                        <h3 id="battleOutcomeTitle">Victory!</h3>
+                        <p id="battleOutcomeDesc">The foe lies defeated.</p>
+                        <button type="button" id="battleContinueBtn" class="action-btn action-btn-gold">Next Wave &rarr;</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="battle-actions-bar">
+                <button type="button" id="btnMelee" class="battle-btn battle-btn-melee" data-battle-action="melee">
+                    <span class="battle-btn-title">&#9876; Melee Strike</span>
+                    <span class="battle-btn-sub">[1] d20 vs AC &bull; 1d8+mod</span>
+                </button>
+                <button type="button" id="btnSpell" class="battle-btn battle-btn-spell" data-battle-action="spell">
+                    <span class="battle-btn-title">&#128293; Arcane Blast</span>
+                    <span class="battle-btn-sub" id="btnSpellSub">[2] 2d6+4 &bull; 3 slots</span>
+                </button>
+                <button type="button" id="btnGuard" class="battle-btn battle-btn-guard" data-battle-action="guard">
+                    <span class="battle-btn-title">&#128737; Guard &amp; Riposte</span>
+                    <span class="battle-btn-sub">[3] +4 AC &amp; counter</span>
+                </button>
+                <button type="button" id="btnPotion" class="battle-btn battle-btn-potion" data-battle-action="potion">
+                    <span class="battle-btn-title">&#129514; Healing Potion</span>
+                    <span class="battle-btn-sub" id="btnPotionSub">[4] 2d4+3 HP &bull; 2 left</span>
+                </button>
+                <button type="button" id="btnSmite" class="battle-btn battle-btn-smite" data-battle-action="smite" disabled>
+                    <span class="battle-btn-title">&#9889; Heroic Smite</span>
+                    <span class="battle-btn-sub" id="btnSmiteSub">[5] Charge 0%</span>
+                </button>
+            </div>
+
+            <div id="battleTicker" class="battle-ticker" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <script id="autoplayBootstrapData" type="application/json">{{ bootstrap_json | safe }}</script>
+    <script src="/dnd_battle_minigame.js?v=1"></script>
+    <script src="/autoplay.js?v=2"></script>
+</body>
+</html>

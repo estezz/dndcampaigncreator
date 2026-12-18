@@ -16,6 +16,10 @@ This directory is the source of truth for **requirements-driven development** in
 - **Broken**: Implemented with known defects preventing acceptance criteria from passing.
 - **Planned**: Not yet implemented.
 
+## System Architecture
+
+- [System Architecture](architecture.md) — High-level system context, module map, data flows, authentication & storage layout, `cave` deployment topology, and known architectural trade-offs.
+
 ## Feature Specs
 
 | Area | Prefix | Spec | Summary |

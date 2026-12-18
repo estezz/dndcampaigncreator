@@ -12,16 +12,16 @@ import src.campaign_generator as campaign_generator_utils
 
 
 @pytest.fixture
-def set_test_env():
+def set_test_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """set the test environment"""
-    os.environ["FLASK_DEBUG"] = "True"
+    monkeypatch.setenv("FLASK_DEBUG", "1")
     
 
 @mock_aws
 class TestCampaignGenerator:
     """test the campaign generator"""
 
-    def test_generate_campaign(self, set_test_env):
+    def test_generate_campaign(self, set_test_env: None) -> None:
         """test the generate_campaign method"""
 
         generator = CampaignGenerator()
@@ -39,12 +39,20 @@ class TestCampaignGenerator:
         campaign = generator.generate_campaign(parameter_dict)
 
         # Assert
-        assert campaign.json["campaignSetting"] == parameter_dict["campaignSetting"]
+        original_inputs = campaign.json["originalInputs"]
+        assert original_inputs["campaignSetting"] == parameter_dict["campaignSetting"]
+        assert original_inputs["partySize"] == parameter_dict["partySize"]
+        assert original_inputs["characterLevel"] == parameter_dict["characterLevel"]
+        assert original_inputs["numberOfSessions"] == parameter_dict["numberOfSessions"]
+        assert (
+            original_inputs["numberOfHoursPerSession"]
+            == parameter_dict["numberOfHoursPerSession"]
+        )
+        assert original_inputs["storyLine"] == parameter_dict["storyLine"]
         assert campaign.json["partySize"] == parameter_dict["partySize"]
         assert campaign.json["characterLevel"] == parameter_dict["characterLevel"]
-        assert campaign.json["numberOfSessions"] == parameter_dict["numberOfSessions"]
-        assert campaign.json["numberOfHoursPerSession"] == parameter_dict["numberOfHoursPerSession"]
-        assert campaign.json["storyLine"] == parameter_dict["storyLine"]
+        assert len(campaign.json["playerCharacters"]) == parameter_dict["partySize"]
+        assert isinstance(campaign.html, str) and campaign.json["title"] in campaign.html
 
     def test_string_to_json_with_json(self):
         """test the string_to_json method"""

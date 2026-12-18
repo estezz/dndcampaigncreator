@@ -152,5 +152,35 @@ class TestStorylineBrainstormAPIAndMarkup:
         assert 'id="open-storyline-ai-btn"' in index_html
         assert 'id="storylineModal"' in index_html
         assert 'id="storylineDraftPreview"' in index_html
+        assert 'id="storylineDraftStatusBadge"' in index_html
+        assert 'id="revertStorylineDraftBtn"' in index_html
         assert 'id="useStorylineDraftBtn"' in index_html
         assert "/api/storyline/brainstorm" in main_js
+        assert "storylineBoundCampaignId" in main_js
+        assert "CAMPAIGN_REFINE_STORYLINE_CHIPS" in main_js
+        assert "syncStorylineDraftMetaUI" in main_js
+
+    def test_brainstorm_preserves_and_evolves_existing_campaign_storyline(self, monkeypatch) -> None:
+        monkeypatch.setenv("FLASK_DEBUG", "1")
+        from main import app
+
+        app.testing = True
+        with app.test_client() as client:
+            resp = client.post(
+                "/api/storyline/brainstorm",
+                json={
+                    "message": "Make the village elder secretly cursed by the blight",
+                    "history": [],
+                    "context": {
+                        "campaignSetting": "Forgotten Realms",
+                        "campaignTitle": "Shadows of Oakhollow",
+                        "isExistingCampaign": True,
+                        "currentStoryLine": "A creeping blight spreads from the ancient woods around Oakhollow.",
+                        "currentDraft": "A creeping blight spreads from the ancient woods around Oakhollow, threatening the harvest.",
+                    },
+                },
+            )
+            assert resp.status_code == 200
+            data = resp.get_json()
+            assert "oakhollow" in data["draftStoryLine"].lower()
+            assert "village elder" in data["draftStoryLine"].lower()

@@ -42,12 +42,29 @@ PLAY_DM_PLAYER_RE = re.compile(r"The human player controls ONLY ([^.]+)\.")
 PLAY_DM_COMPANIONS_RE = re.compile(r"remaining party companions \(([^)]+)\)\.")
 PLAY_DM_ACTION_RE = re.compile(r"^LATEST ACTION BY [^:]+:\s*(.+)$", re.MULTILINE)
 PLAY_DM_CAMPAIGN_RE = re.compile(r"^CAMPAIGN:\s*(.+)$", re.MULTILINE)
+AUTOPLAY_TURN_MARKER = (
+    "You are autonomously simulating BOTH the Dungeon Master and the adventuring party "
+    "playing through a D&D 5e campaign in memory."
+)
+AUTOPLAY_BATCH_MARKER = (
+    "You are autonomously simulating BOTH the Dungeon Master and the adventuring party "
+    "playing a sequence of D&D 5e session turns (roleplay, exploration, and battle) in memory."
+)
+AUTOPLAY_BATCH_SLOT_RE = re.compile(
+    r"Slot\s+\d+\s+\|\s+Session\s+(\d+)\s+Hour\s+(\d+)\s+Turn\s+(\d+)\s+\(Overall\s+(\d+)/(\d+)\)\s+\|\s+"
+    r"TYPE=([A-Z]+)\s+\|\s+Spotlight=([^|]+?)\s+\|\s+PlotStep=([^|]+?)\s+\|",
+)
+AUTOPLAY_HERO_RE = re.compile(r"^Spotlight Hero this turn:\s*(.+)$", re.MULTILINE)
+AUTOPLAY_TURN_RE = re.compile(r"^Turn:\s*(\d+)\s+of\s+(\d+)$", re.MULTILINE)
+AUTOPLAY_STEPS_RE = re.compile(r"^MAIN PLOT STEPS \(total (\d+)\):", re.MULTILINE)
+AUTOPLAY_PARTY_MEMBER_RE = re.compile(r"^\s+-\s+([^(]+?)\s+\(", re.MULTILINE)
 STORYLINE_BRAINSTORM_MARKER = (
     "You are a collaborative D&D 5e Story Architect helping a Dungeon Master "
     "craft the initial storyline for a new campaign."
 )
 STORYLINE_DM_MSG_RE = re.compile(r"^LATEST DM MESSAGE:\s*(.+)$", re.MULTILINE)
 STORYLINE_SETTING_RE = re.compile(r"^- Setting:\s*(.+)$", re.MULTILINE)
+STORYLINE_CURRENT_DRAFT_RE = re.compile(r"^- Current Story Line Draft:\s*(.+)$", re.MULTILINE)
 UPDATE_CAMPAIGN_INPUTS_MARKER = (
     "Update this existing D&D 5e campaign in place based on revised starting inputs."
 )
@@ -93,6 +110,12 @@ class MockTextClient(TextGenerationInterface):
 
         if isinstance(prompt, str) and STORYLINE_BRAINSTORM_MARKER in prompt:
             return json.dumps(self._simulate_storyline_brainstorm(prompt))
+
+        if isinstance(prompt, str) and AUTOPLAY_BATCH_MARKER in prompt:
+            return json.dumps(self._simulate_autoplay_batch(prompt))
+
+        if isinstance(prompt, str) and AUTOPLAY_TURN_MARKER in prompt:
+            return json.dumps(self._simulate_autoplay_turn(prompt))
 
         if isinstance(prompt, str) and PLAY_DM_MARKER in prompt:
             return json.dumps(self._simulate_play_dm_turn(prompt))
@@ -548,6 +571,276 @@ class MockTextClient(TextGenerationInterface):
 
         return campaign_data
 
+    def _simulate_autoplay_batch(self, prompt: str) -> dict:
+        """Simulate a batch of session turns (roleplay, exploration, battle) offline."""
+        camp_match = PLAY_DM_CAMPAIGN_RE.search(prompt)
+        campaign_title = camp_match.group(1).strip() if camp_match else "the campaign"
+        party_names = [m.group(1).strip() for m in AUTOPLAY_PARTY_MEMBER_RE.finditer(prompt)]
+        is_final_batch = "THIS IS THE FINAL BATCH OF THE FINAL SESSION." in prompt
+
+        slot_matches = list(AUTOPLAY_BATCH_SLOT_RE.finditer(prompt))
+        turns: list[dict] = []
+        epilogue = ""
+
+        for idx, match in enumerate(slot_matches):
+            sess_num = int(match.group(1))
+            hour_num = int(match.group(2))
+            sess_turn = int(match.group(3))
+            overall_turn = int(match.group(4))
+            total_turns = int(match.group(5))
+            turn_type = match.group(6).strip().lower()
+            hero_name = match.group(7).strip()
+            step_title = match.group(8).strip()
+
+            other_heroes = [n for n in party_names if n.lower() != hero_name.lower()]
+            companions = []
+            if other_heroes:
+                ally = other_heroes[(overall_turn - 1) % len(other_heroes)]
+                if turn_type == "roleplay":
+                    companions.append(
+                        {
+                            "name": ally,
+                            "text": f"leans in beside {hero_name} with a quiet warning: \"Watch their eyes — they know more than they admit.\"",
+                        }
+                    )
+                elif turn_type == "battle":
+                    companions.append(
+                        {
+                            "name": ally,
+                            "text": f"holds the flank for {hero_name} and calls out an opening in the enemy's guard!",
+                        }
+                    )
+                else:
+                    companions.append(
+                        {
+                            "name": ally,
+                            "text": f"raises a lantern higher to illuminate the markings {hero_name} just uncovered.",
+                        }
+                    )
+
+            is_last_turn = is_final_batch and (idx == len(slot_matches) - 1)
+            hp_changes: list[dict] = []
+
+            if is_last_turn:
+                epilogue = (
+                    f"After {sess_num} unforgettable sessions of roleplay, discovery, and hard-fought "
+                    f"battle in {campaign_title}, {hero_name} and their companions emerge triumphant. "
+                    f"The realm breathes free once more, and bards already compose ballads of their deeds."
+                )
+                turns.append(
+                    {
+                        "chapterTitle": f"Climactic Battle: {step_title}",
+                        "turnType": "battle",
+                        "heroSpeaker": hero_name,
+                        "heroAction": (
+                            f"{hero_name} rallies the entire party for a decisive final assault to end the threat!"
+                        ),
+                        "dmNarration": (
+                            f"Sparks and arcane thunder tear through the chamber as {hero_name} strikes true. "
+                            f"The adversary's final ward shatters, breaking the dark hold over {campaign_title}.\n\n"
+                            f"Exhausted yet unbroken, the heroes lower their weapons as dawn light spills across the battlefield."
+                        ),
+                        "companionMoments": companions,
+                        "hpChanges": [],
+                        "advanceToStepIndex": None,
+                        "nextCheckLabel": "",
+                        "nextCheckAbility": "None",
+                        "nextCheckDc": 0,
+                        "sceneImagePrompt": (
+                            f"Triumphant fantasy battle climax in {campaign_title} with {hero_name} victorious at dawn."
+                        ),
+                        "campaignCompleted": True,
+                        "epilogue": epilogue,
+                    }
+                )
+                continue
+
+            if turn_type == "battle":
+                if overall_turn % 2 == 0:
+                    hp_changes.append(
+                        {"targetName": hero_name, "delta": -3, "reason": "Enemy counter-slash"}
+                    )
+                turns.append(
+                    {
+                        "chapterTitle": f"Skirmish at {step_title} (Hr {hour_num})",
+                        "turnType": "battle",
+                        "heroSpeaker": hero_name,
+                        "heroAction": (
+                            f"{hero_name} charges into the fray during {step_title}, pressing the tactical advantage with steel and spell."
+                        ),
+                        "dmNarration": (
+                            f"Steel rings against dark armor as combat erupts in Session {sess_num}, Hour {hour_num}. "
+                            f"{hero_name} weaves past a lunging foe and lands a fierce blow that forces the enemy line back.\n\n"
+                            f"The clash echoes across the terrain while the party coordinates tightly to hold momentum."
+                        ),
+                        "companionMoments": companions,
+                        "hpChanges": hp_changes,
+                        "advanceToStepIndex": None,
+                        "nextCheckLabel": "",
+                        "nextCheckAbility": "None",
+                        "nextCheckDc": 0,
+                        "sceneImagePrompt": (
+                            f"Dynamic D&D battle scene in {campaign_title} during {step_title} with {hero_name} in combat."
+                        ),
+                        "campaignCompleted": False,
+                        "epilogue": "",
+                    }
+                )
+            elif turn_type == "roleplay":
+                turns.append(
+                    {
+                        "chapterTitle": f"Parley & Counsel: {step_title} (Hr {hour_num})",
+                        "turnType": "roleplay",
+                        "heroSpeaker": hero_name,
+                        "heroAction": (
+                            f"{hero_name} speaks earnestly with key locals and companions, weighing loyalties and uncovering hidden motives."
+                        ),
+                        "dmNarration": (
+                            f"Over flickering candlelight in Session {sess_num}, Hour {hour_num}, {hero_name} guides "
+                            f"a tense conversation that reveals fresh intrigue behind {step_title}. Voices drop to whispers "
+                            f"as long-kept secrets surface.\n\n"
+                            f"Shared conviction hardens the party's resolve before they step back into danger."
+                        ),
+                        "companionMoments": companions,
+                        "hpChanges": [],
+                        "advanceToStepIndex": None,
+                        "nextCheckLabel": "",
+                        "nextCheckAbility": "None",
+                        "nextCheckDc": 0,
+                        "sceneImagePrompt": (
+                            f"Atmospheric D&D roleplay scene in {campaign_title} with {hero_name} speaking by torchlight."
+                        ),
+                        "campaignCompleted": False,
+                        "epilogue": "",
+                    }
+                )
+            else:
+                turns.append(
+                    {
+                        "chapterTitle": f"Scouting {step_title} (Hr {hour_num})",
+                        "turnType": "exploration",
+                        "heroSpeaker": hero_name,
+                        "heroAction": (
+                            f"{hero_name} scouts the shadowed route through {step_title}, inspecting ancient clues and hazards."
+                        ),
+                        "dmNarration": (
+                            f"During Session {sess_num}, Hour {hour_num}, {hero_name} spots subtle tracks and weathered "
+                            f"runes marking the enemy's passage. Careful reconnaissance spares the party from a hidden snare.\n\n"
+                            f"With a clearer view of the path ahead, the companions move deeper into the adventure."
+                        ),
+                        "companionMoments": companions,
+                        "hpChanges": [],
+                        "advanceToStepIndex": None,
+                        "nextCheckLabel": "",
+                        "nextCheckAbility": "None",
+                        "nextCheckDc": 0,
+                        "sceneImagePrompt": (
+                            f"Moody D&D exploration scene in {campaign_title} as {hero_name} investigates ancient ruins."
+                        ),
+                        "campaignCompleted": False,
+                        "epilogue": "",
+                    }
+                )
+
+        return {"turns": turns, "epilogue": epilogue}
+
+    def _simulate_autoplay_turn(self, prompt: str) -> dict:
+        """Simulate a structured autonomous AI playthrough chapter offline."""
+        hero_match = AUTOPLAY_HERO_RE.search(prompt)
+        hero_name = hero_match.group(1).strip() if hero_match else "Adventurer"
+
+        turn_match = AUTOPLAY_TURN_RE.search(prompt)
+        turn_num = int(turn_match.group(1)) if turn_match else 1
+        total_turns = int(turn_match.group(2)) if turn_match else 4
+
+        camp_match = PLAY_DM_CAMPAIGN_RE.search(prompt)
+        campaign_title = camp_match.group(1).strip() if camp_match else "the campaign"
+
+        steps_match = AUTOPLAY_STEPS_RE.search(prompt)
+        total_steps = int(steps_match.group(1)) if steps_match else 3
+
+        party_names = [m.group(1).strip() for m in AUTOPLAY_PARTY_MEMBER_RE.finditer(prompt)]
+        other_heroes = [n for n in party_names if n.lower() != hero_name.lower()]
+        companion_moments = []
+        if other_heroes:
+            companion_moments.append(
+                {
+                    "name": other_heroes[0],
+                    "text": f"flanks beside {hero_name}, keeping watch for hidden perils.",
+                }
+            )
+
+        is_final = turn_num >= total_turns
+        next_step = (
+            min(total_steps - 1, int((turn_num / max(1, total_turns)) * total_steps))
+            if total_steps > 0
+            else None
+        )
+
+        if is_final:
+            return {
+                "chapterTitle": f"Chapter {turn_num}: The Final Reckoning",
+                "heroSpeaker": hero_name,
+                "heroAction": (
+                    f"{hero_name} rallies the party and delivers the decisive blow to shatter the dark threat."
+                ),
+                "dmNarration": (
+                    f"With steel flashing and arcane fire roaring across the chamber, {hero_name} breaks "
+                    f"through the enemy's final defense. The shadowy force threatening {campaign_title} "
+                    f"collapses in a blinding surge of dispersing mist.\n\n"
+                    f"Silence settles over the battlefield as the heroes catch their breath, knowing the "
+                    f"realm has been pulled back from the brink."
+                ),
+                "companionMoments": companion_moments,
+                "hpChanges": [],
+                "advanceToStepIndex": next_step,
+                "nextCheckLabel": "",
+                "nextCheckAbility": "None",
+                "nextCheckDc": 0,
+                "sceneImagePrompt": (
+                    f"Triumphant fantasy battle finale in {campaign_title} with {hero_name} victorious "
+                    f"as dark storm clouds break into golden dawn."
+                ),
+                "campaignCompleted": True,
+                "epilogue": (
+                    f"Following their triumph in {campaign_title}, {hero_name} and their steadfast companions "
+                    f"return as celebrated saviors. Though scars remain from the ordeal, songs of their "
+                    f"courage now echo across every tavern and citadel in the realm."
+                ),
+            }
+
+        hp_changes = []
+        if turn_num == 2:
+            hp_changes.append(
+                {"targetName": hero_name, "delta": -3, "reason": "Glancing trap dart"}
+            )
+
+        return {
+            "chapterTitle": f"Chapter {turn_num}: Pressing Deeper into the Mystery",
+            "heroSpeaker": hero_name,
+            "heroAction": (
+                f"{hero_name} scouts the shadowed passage and uncovers a crucial lead tied to {campaign_title}."
+            ),
+            "dmNarration": (
+                f"Torchlight flickers across weathered stonework as {hero_name} leads the party forward. "
+                f"Ancient markings and fresh tracks confirm the adversary passed this way only hours ago.\n\n"
+                f"Pooling their keen instincts, the party deciphers the danger ahead and presses onward "
+                f"toward the heart of the conflict."
+            ),
+            "companionMoments": companion_moments,
+            "hpChanges": hp_changes,
+            "advanceToStepIndex": next_step,
+            "nextCheckLabel": "Perception Check" if turn_num % 2 == 1 else "Athletics Check",
+            "nextCheckAbility": "Wis" if turn_num % 2 == 1 else "Str",
+            "nextCheckDc": 12,
+            "sceneImagePrompt": (
+                f"Moody D&D fantasy scene in {campaign_title} as {hero_name} and party navigate "
+                f"torchlit ruins during Chapter {turn_num}."
+            ),
+            "campaignCompleted": False,
+            "epilogue": "",
+        }
+
     def _simulate_play_dm_turn(self, prompt: str) -> dict:
         """Simulate a structured Dungeon Master response for offline play/testing."""
         player_match = PLAY_DM_PLAYER_RE.search(prompt)
@@ -638,17 +931,28 @@ class MockTextClient(TextGenerationInterface):
         user_msg = msg_match.group(1).strip() if msg_match else "a dark mystery"
         setting_match = STORYLINE_SETTING_RE.search(prompt)
         setting = setting_match.group(1).strip() if setting_match else "Forgotten Realms"
+        draft_match = STORYLINE_CURRENT_DRAFT_RE.search(prompt)
+        existing_draft = draft_match.group(1).strip() if draft_match else ""
+        if existing_draft.lower() == "(none yet)":
+            existing_draft = ""
 
         suggested_setting = None
         if any(word in user_msg.lower() for word in ("setting", "world", "city", "island", "airship", "underdark")):
             suggested_setting = f"{setting} — Frontier of {user_msg[:40].strip()}"
 
-        draft = (
-            f"Set across {setting}, the party is drawn together by an urgent crisis centered around "
-            f"{user_msg}. What begins as a localized disturbance quickly unravels into a deeper conspiracy "
-            f"tied to an ancient rival faction and a looming deadline. To save the region, the heroes must "
-            f"uncover hidden clues, forge uneasy alliances, and confront the mastermind before the final ritual succeeds."
-        )
+        if existing_draft:
+            draft = (
+                f"{existing_draft.rstrip('.')} — now reshaped to weave in {user_msg}. "
+                f"As tensions escalate across {setting}, the heroes must uncover hidden clues, "
+                f"forge uneasy alliances, and confront the rising threat before time runs out."
+            )
+        else:
+            draft = (
+                f"Set across {setting}, the party is drawn together by an urgent crisis centered around "
+                f"{user_msg}. What begins as a localized disturbance quickly unravels into a deeper conspiracy "
+                f"tied to an ancient rival faction and a looming deadline. To save the region, the heroes must "
+                f"uncover hidden clues, forge uneasy alliances, and confront the mastermind before the final ritual succeeds."
+            )
         return {
             "reply": (
                 f"Love that direction! Weaving '{user_msg}' into {setting} gives the party immediate stakes "

@@ -13,7 +13,12 @@ from typing import Any
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from campaign_storage import CAMPAIGN_JSON_FILENAME, is_valid_campaign_id
+from campaign_storage import (
+    CAMPAIGN_JSON_FILENAME,
+    is_valid_campaign_id,
+    iter_saved_campaigns,
+    resolve_campaign_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -159,6 +164,62 @@ class UserStore:
             legacy_json = user_dir / f"{campaign_id}.json"
             if folder_json.is_file() or legacy_json.is_file():
                 return user_dir.name.lower()
+        return None
+
+    def iter_published_campaigns(self) -> list[tuple[str, str, Path, dict[str, Any]]]:
+        """Return `(campaign_id, owner_key, json_path, data)` for all published campaigns across users."""
+        published: list[tuple[str, str, Path, dict[str, Any]]] = []
+        seen_ids: set[str] = set()
+
+        search_roots: list[tuple[str, Path]] = []
+        if self.users_root.is_dir():
+            for user_dir in sorted(self.users_root.iterdir()):
+                if user_dir.is_dir():
+                    search_roots.append((user_dir.name.lower(), user_dir))
+        if self.base_dir.is_dir():
+            search_roots.append(("", self.base_dir))
+
+        for dir_owner, root_dir in search_roots:
+            for campaign_id, json_path in iter_saved_campaigns(root_dir):
+                if campaign_id in seen_ids:
+                    continue
+                try:
+                    data = json.loads(json_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+                if not isinstance(data, dict) or data.get("published") is not True:
+                    continue
+                owner_key = str(data.get("owner") or dir_owner or "").strip().lower()
+                seen_ids.add(campaign_id)
+                published.append((campaign_id, owner_key, json_path, data))
+        return published
+
+    def find_published_campaign(
+        self, campaign_id: str
+    ) -> tuple[str, Path, dict[str, Any], Path] | None:
+        """Return `(owner_key, json_path, data, owner_dir)` if `campaign_id` exists and is published."""
+        if not is_valid_campaign_id(campaign_id):
+            return None
+
+        search_roots: list[tuple[str, Path]] = []
+        if self.users_root.is_dir():
+            for user_dir in self.users_root.iterdir():
+                if user_dir.is_dir():
+                    search_roots.append((user_dir.name.lower(), user_dir))
+        if self.base_dir.is_dir():
+            search_roots.append(("", self.base_dir))
+
+        for dir_owner, root_dir in search_roots:
+            json_path = resolve_campaign_path(root_dir, campaign_id)
+            if json_path is None:
+                continue
+            try:
+                data = json.loads(json_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(data, dict) and data.get("published") is True:
+                owner_key = str(data.get("owner") or dir_owner or "").strip().lower()
+                return owner_key, json_path, data, root_dir.resolve()
         return None
 
     @staticmethod

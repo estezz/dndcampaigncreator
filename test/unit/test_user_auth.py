@@ -430,3 +430,107 @@ def test_startup_migration_preserves_users_db_and_rejects_users_campaign_route(
 
     open_resp = client.get("/campaigns/_users")
     assert open_resp.status_code == 404
+
+
+def test_publish_campaign_allows_any_user_to_play_with_isolated_state_and_protects_edits(
+    auth_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Owners can publish/unpublish campaigns; any user can play published campaigns in isolation but never edit them."""
+    monkeypatch.setenv("FLASK_DEBUG", "1")
+    monkeypatch.setitem(main_module.app.config, "AUTOPLAY_ASYNC", False)
+
+    store = UserStore(auth_env)
+    store.register_user("Alice", "alice_secret")
+    store.register_user("Bob", "bob_secret")
+
+    cid = "campaign_pub_adventure"
+    alice_camp_dir = auth_env / "users" / "alice" / cid
+    (alice_camp_dir / "images").mkdir(parents=True)
+    (alice_camp_dir / "images" / "cover_01.png").write_bytes(TINY_PNG)
+    alice_data = _sample_campaign("Emerald Citadel", image_url=f"/campaigns/{cid}/images/cover_01.png")
+    alice_data["owner"] = "alice"
+    (alice_camp_dir / "campaign.json").write_text(json.dumps(alice_data), encoding="utf-8")
+
+    client_a = main_module.app.test_client()
+    client_b = main_module.app.test_client()
+    assert client_a.post("/api/auth/login", json={"username": "alice", "password": "alice_secret"}).status_code == 200
+    assert client_b.post("/api/auth/login", json={"username": "bob", "password": "bob_secret"}).status_code == 200
+
+    # Initially unpublished: hidden from published list and blocked for Bob
+    assert client_b.get("/api/campaigns/published").get_json()["campaigns"] == []
+    assert client_b.get(f"/campaigns/{cid}/play").status_code == 404
+    assert client_b.post(f"/api/campaigns/{cid}/play/start", json={"playerCharacterIndex": 0}).status_code == 403
+    assert client_b.post(f"/api/campaigns/{cid}/publish", json={"published": True}).status_code == 403
+
+    # Alice publishes her campaign
+    pub_resp = client_a.post(f"/api/campaigns/{cid}/publish", json={"published": True})
+    assert pub_resp.status_code == 200
+    pub_json = pub_resp.get_json()
+    assert pub_json["published"] is True
+    assert pub_json["publishedBy"] == "Alice"
+
+    # Listed in Alice's campaigns with published=True AND in /api/campaigns/published for Bob
+    alice_list = client_a.get("/api/campaigns").get_json()["campaigns"]
+    assert alice_list[0]["id"] == cid
+    assert alice_list[0]["published"] is True
+
+    pub_list = client_b.get("/api/campaigns/published").get_json()["campaigns"]
+    assert len(pub_list) == 1
+    assert pub_list[0]["id"] == cid
+    assert pub_list[0]["publishedBy"] == "Alice"
+    assert pub_list[0]["isOwner"] is False
+
+    # Bob can open Play page, load Alice's campaign artwork, and play in his own isolated session
+    play_page = client_b.get(f"/campaigns/{cid}/play")
+    assert play_page.status_code == 200
+    play_html = play_page.get_data(as_text=True)
+    assert "Published by Alice" in play_html
+    assert f'href="/campaigns/{cid}"' not in play_html  # No owner edit link for non-owner
+
+    img_resp = client_b.get(f"/campaigns/{cid}/images/cover_01.png")
+    assert img_resp.status_code == 200
+    assert img_resp.data == TINY_PNG
+
+    bob_start = client_b.post(f"/api/campaigns/{cid}/play/start", json={"playerCharacterIndex": 0})
+    assert bob_start.status_code == 200
+    bob_act = client_b.post(
+        f"/api/campaigns/{cid}/play/action",
+        json={"action": "I inspect the emerald gates."},
+    )
+    assert bob_act.status_code == 200
+    assert len(bob_act.get_json()["playState"]["messages"]) == 3
+
+    # Bob's play session is isolated to users/bob/<cid>/play_session.json; Alice's dir is untouched
+    assert (auth_env / "users" / "bob" / cid / "play_session.json").is_file()
+    assert not (alice_camp_dir / "play_session.json").exists()
+    # And Bob's own editable /api/campaigns list still does not include Alice's campaign
+    assert client_b.get("/api/campaigns").get_json()["campaigns"] == []
+
+    # Bob can also run AI Auto-Play PDF on Alice's published campaign
+    auto_start = client_b.post(f"/api/campaigns/{cid}/autoplay/start", json={"maxTurns": 2})
+    assert auto_start.status_code == 202
+    bob_job_id = auto_start.get_json()["job"]["jobId"]
+    auto_pdf = client_b.get(f"/api/campaigns/{cid}/autoplay/{bob_job_id}/pdf")
+    assert auto_pdf.status_code == 200
+    assert auto_pdf.data.startswith(b"%PDF-")
+
+    # Bob STILL cannot edit, unpublish, or delete Alice's published campaign
+    assert client_b.post(f"/api/campaigns/{cid}/publish", json={"published": False}).status_code == 403
+    assert client_b.post(f"/api/campaigns/{cid}/update-inputs", json={"partySize": 6}).status_code == 403
+    assert client_b.delete(f"/api/campaigns/{cid}").status_code == 403
+    assert (
+        client_b.post(
+            "/api/edit/campaign/manual",
+            json={"elementID": "setup", "data": {"atmosphere": "Hijacked"}},
+            headers={"X-Campaign-Id": cid},
+        ).status_code
+        == 403
+    )
+
+    # Alice unpublishes -> immediately removed from published directory & blocked for Bob again
+    unpub_resp = client_a.post(f"/api/campaigns/{cid}/publish", json={"published": False})
+    assert unpub_resp.status_code == 200
+    assert unpub_resp.get_json()["published"] is False
+    assert client_b.get("/api/campaigns/published").get_json()["campaigns"] == []
+    assert client_b.get(f"/campaigns/{cid}/play").status_code == 404
+    assert client_b.post(f"/api/campaigns/{cid}/play/start", json={"playerCharacterIndex": 0}).status_code == 403

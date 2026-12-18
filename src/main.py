@@ -25,6 +25,14 @@ from flask import (
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from auth_store import UserStore
+from campaign_autoplay import (
+    AutoPlayJobManager,
+    MAX_AUTOPLAY_TURNS,
+    MAX_TURNS_PER_HOUR,
+    MIN_AUTOPLAY_TURNS,
+    MIN_TURNS_PER_HOUR,
+    _resolve_campaign_sessions_and_hours,
+)
 from campaign_generator import CampaignGenerator, extract_campaign_inputs, safe_pdf_filename
 from campaign_player import CampaignPlayEngine
 from campaign_storage import (
@@ -32,6 +40,7 @@ from campaign_storage import (
     ensure_campaign_folder,
     extract_campaign_id_from_path,
     get_campaign_json_path,
+    is_valid_campaign_id,
     iter_saved_campaigns,
     localize_campaign_images,
     migrate_campaigns_to_folders,
@@ -50,9 +59,9 @@ from storyline_assistant import StorylineAssistant
 from wizard_spells import get_wizard_spells, load_wizard_spells_resource
 
 load_dotenv()
-log_dir = "./logs"
-campaigns_dir = "./saved_campaigns"
-certs_dir = "./certs"
+log_dir = os.environ.get("LOG_DIR", "").strip() or "./logs"
+campaigns_dir = os.environ.get("CAMPAIGNS_DIR", "").strip() or "./saved_campaigns"
+certs_dir = os.environ.get("CERTS_DIR", "").strip() or "./certs"
 SAFE_CAMPAIGN_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 TRUTHY_VALUES = ("1", "true", "yes", "on")
 PUBLIC_AUTH_PATHS = frozenset(
@@ -156,13 +165,16 @@ def _safe_next_url(raw_next: str | None) -> str:
 
 
 def create_app() -> Flask:
-    migrate_legacy_campaigns()
+    active_campaigns_dir = (
+        os.environ.get("CAMPAIGNS_DIR", "").strip() or campaigns_dir
+    )
+    migrate_legacy_campaigns(target_dir=active_campaigns_dir)
 
     app = Flask(__name__, template_folder="templates")
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
-    app.secret_key = _load_or_create_secret_key(Path(campaigns_dir))
+    app.secret_key = _load_or_create_secret_key(Path(active_campaigns_dir))
     app.permanent_session_lifetime = timedelta(minutes=60)
-    app.config["CAMPAIGNS_DIR"] = campaigns_dir
+    app.config["CAMPAIGNS_DIR"] = active_campaigns_dir
     app.config["AUTH_REQUIRED"] = (
         os.environ.get("DISABLE_AUTH", "").strip().lower() not in TRUTHY_VALUES
     )
@@ -308,6 +320,54 @@ def _resolve_active_session_campaign_path() -> Path | None:
 def _resolve_campaign_path(campaign_id: str) -> Path | None:
     """Safely resolve a saved campaign ID to its JSON file path, rejecting traversal."""
     return resolve_campaign_path(_get_campaigns_dir(), campaign_id)
+
+
+def _resolve_playable_campaign(
+    campaign_id: str,
+) -> tuple[Path, dict, bool, Path] | None:
+    """Resolve a campaign for Play / Auto-Play: own campaign OR any user's published campaign.
+
+    Returns `(campaign_path, campaign_dict, is_owner, assets_dir)` or `None`.
+    """
+    own_dir = _get_campaigns_dir()
+    own_path = resolve_campaign_path(own_dir, campaign_id)
+    if own_path is not None:
+        with open(file=own_path, encoding="utf-8", mode="r") as json_file:
+            data = json.load(json_file)
+        if isinstance(data, dict):
+            return own_path, data, True, own_dir
+
+    found_pub = _get_user_store().find_published_campaign(campaign_id)
+    if found_pub is not None:
+        owner_key, pub_path, pub_data, owner_dir = found_pub
+        user = _get_current_user()
+        is_owner = bool(user and owner_key == user["username"])
+        return pub_path, pub_data, is_owner, owner_dir
+
+    return None
+
+
+def _resolve_playable_campaign_for_action(
+    campaign_id: str,
+) -> tuple[Path | None, dict | None, bool, Path | None, tuple | None]:
+    """Resolve a playable campaign for play/autoplay POST endpoints, returning 403/404 when unauthorized."""
+    resolved = _resolve_playable_campaign(campaign_id)
+    if resolved is not None:
+        path, data, is_owner, assets_dir = resolved
+        return path, data, is_owner, assets_dir, None
+
+    user = _get_current_user()
+    if user is not None:
+        other_owner = _get_user_store().find_campaign_owner(campaign_id)
+        if other_owner is not None and other_owner != user["username"]:
+            return None, None, False, None, (jsonify({"error": FORBIDDEN_CAMPAIGN_EDIT_MSG}), 403)
+    return (
+        None,
+        None,
+        False,
+        None,
+        (jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404),
+    )
 
 
 def _resolve_owned_campaign_for_write(
@@ -593,8 +653,13 @@ def favicon():
 
 @app.route("/campaigns/<campaign_id>/images/<filename>", methods=["GET"])
 def serve_campaign_image(campaign_id: str, filename: str):
-    """Serve a locally stored campaign image from `<campaigns_dir>/<campaign_id>/images/`."""
+    """Serve a locally stored campaign image (own campaign or a published campaign's artwork)."""
     image_path = resolve_campaign_image_path(_get_campaigns_dir(), campaign_id, filename)
+    if image_path is None:
+        found_pub = _get_user_store().find_published_campaign(campaign_id)
+        if found_pub is not None:
+            _owner_key, _pub_path, _pub_data, owner_dir = found_pub
+            image_path = resolve_campaign_image_path(owner_dir, campaign_id, filename)
     if image_path is None:
         return jsonify({"error": "Campaign image not found."}), 404
     return send_file(str(image_path))
@@ -623,6 +688,9 @@ def list_campaigns_api():
                     "partySize": data.get("partySize"),
                     "characterLevel": data.get("characterLevel"),
                     "stepCount": len(steps) if isinstance(steps, list) else 0,
+                    "published": bool(data.get("published", False)),
+                    "publishedAt": str(data.get("publishedAt") or ""),
+                    "publishedBy": str(data.get("publishedBy") or ""),
                     "updatedAt": updated_at,
                     "updatedTimestamp": stat.st_mtime,
                 }
@@ -632,6 +700,97 @@ def list_campaigns_api():
 
     saved_campaigns.sort(key=lambda entry: entry["updatedTimestamp"], reverse=True)
     return jsonify({"campaigns": saved_campaigns})
+
+
+@app.route("/api/campaigns/published", methods=["GET"])
+def list_published_campaigns_api():
+    """Return all published campaigns across users so any user can discover and play them."""
+    user = _get_current_user()
+    current_username = user["username"] if user else ""
+    user_store = _get_user_store()
+    published_campaigns = []
+
+    for campaign_id, owner_key, item_path, data in user_store.iter_published_campaigns():
+        try:
+            stat = item_path.stat()
+            updated_at = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat()
+        except OSError:
+            updated_at = ""
+            stat = None
+        steps = data.get("mainPlotSteps")
+        published_by = str(data.get("publishedBy") or "").strip()
+        if not published_by and owner_key:
+            owner_profile = user_store.get_user(owner_key)
+            published_by = (
+                owner_profile["displayName"] if owner_profile else owner_key
+            )
+        published_at = str(data.get("publishedAt") or updated_at)
+        published_campaigns.append(
+            {
+                "id": campaign_id,
+                "title": data.get("title") or "Untitled Campaign",
+                "setting": data.get("setting") or "",
+                "partySize": data.get("partySize"),
+                "characterLevel": data.get("characterLevel"),
+                "stepCount": len(steps) if isinstance(steps, list) else 0,
+                "owner": owner_key,
+                "publishedBy": published_by or "Community DM",
+                "publishedAt": published_at,
+                "updatedAt": updated_at,
+                "sortKey": published_at or updated_at,
+                "isOwner": bool(current_username and owner_key == current_username),
+                "playUrl": f"/campaigns/{campaign_id}/play",
+                "autoplayUrl": f"/campaigns/{campaign_id}/autoplay",
+            }
+        )
+
+    published_campaigns.sort(key=lambda entry: entry["sortKey"], reverse=True)
+    for entry in published_campaigns:
+        entry.pop("sortKey", None)
+    return jsonify({"campaigns": published_campaigns})
+
+
+@app.route("/api/campaigns/<campaign_id>/publish", methods=["POST"])
+def toggle_publish_campaign_api(campaign_id: str):
+    """Publish or unpublish an owned campaign so any signed-in user can play it."""
+    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    if err_resp is not None or campaign_path is None or campaign_dict is None:
+        return err_resp
+
+    input_json = request.get_json(silent=True)
+    if input_json is None:
+        input_json = {}
+    if not isinstance(input_json, dict):
+        return jsonify({"error": "Invalid JSON request body."}), 400
+
+    if "published" in input_json:
+        if not isinstance(input_json["published"], bool):
+            return jsonify({"error": "'published' must be a boolean."}), 400
+        next_published = input_json["published"]
+    else:
+        next_published = not bool(campaign_dict.get("published", False))
+
+    user = _get_current_user()
+    campaign_dict["published"] = next_published
+    if next_published:
+        campaign_dict["publishedAt"] = datetime.now(timezone.utc).isoformat()
+        if user is not None:
+            campaign_dict["owner"] = user["username"]
+            campaign_dict["publishedBy"] = user["displayName"]
+        else:
+            campaign_dict.setdefault("publishedBy", "Community DM")
+    else:
+        campaign_dict["publishedAt"] = ""
+
+    _localize_and_persist_campaign(campaign_path, campaign_dict)
+    return jsonify(
+        {
+            "campaignId": campaign_id,
+            "published": next_published,
+            "publishedAt": campaign_dict.get("publishedAt") or "",
+            "publishedBy": campaign_dict.get("publishedBy") or "",
+        }
+    )
 
 
 @app.route("/campaigns/<campaign_id>", methods=["GET"])
@@ -1285,34 +1444,35 @@ def play_active_campaign():
 
 @app.route("/campaigns/<campaign_id>/play", methods=["GET"])
 def play_saved_campaign(campaign_id: str):
-    """Render the interactive Play Campaign view (AI DM + live tabletop tools)."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
+    """Render the interactive Play Campaign view for own or published campaigns."""
+    resolved = _resolve_playable_campaign(campaign_id)
+    if resolved is None:
         return render_template("404.html"), 404
 
-    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
-
-    session.permanent = True
-    session["campaign.id"] = str(campaign_path)
+    campaign_path, campaign_dict, is_owner, _assets_dir = resolved
+    if is_owner:
+        session.permanent = True
+        session["campaign.id"] = str(campaign_path)
     return render_template(
         "play_campaign.html",
         campaign_id=campaign_id,
         campaign_title=campaign_dict.get("title") or campaign_id,
         campaign_setting=campaign_dict.get("setting") or "",
         current_user=_get_current_user(),
+        is_owner=is_owner,
+        is_published=bool(campaign_dict.get("published", False)),
+        published_by=str(campaign_dict.get("publishedBy") or campaign_dict.get("owner") or ""),
     )
 
 
 @app.route("/api/campaigns/<campaign_id>/play/state", methods=["GET"])
 def get_play_state_api(campaign_id: str):
-    """Return the full campaign JSON and any saved interactive play session state."""
-    campaign_path = _resolve_campaign_path(campaign_id)
-    if campaign_path is None:
+    """Return the campaign JSON and current user's isolated interactive play session state."""
+    resolved = _resolve_playable_campaign(campaign_id)
+    if resolved is None:
         return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
 
-    with open(file=campaign_path, encoding="utf-8", mode="r") as json_file:
-        campaign_dict = json.load(json_file)
+    _campaign_path, campaign_dict, is_owner, _assets_dir = resolved
 
     engine = CampaignPlayEngine(_get_campaigns_dir())
     play_state = engine.load_session(campaign_id)
@@ -1323,14 +1483,18 @@ def get_play_state_api(campaign_id: str):
             "campaignId": campaign_id,
             "campaign": campaign_dict,
             "playState": play_state,
+            "isOwner": is_owner,
+            "published": bool(campaign_dict.get("published", False)),
         }
     )
 
 
 @app.route("/api/campaigns/<campaign_id>/play/start", methods=["POST"])
 def start_play_session_api(campaign_id: str):
-    """Start or restart an interactive play session with a chosen player character."""
-    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    """Start or restart an interactive play session (isolated per player) for own or published campaigns."""
+    campaign_path, campaign_dict, _is_owner, _assets_dir, err_resp = (
+        _resolve_playable_campaign_for_action(campaign_id)
+    )
     if err_resp is not None or campaign_path is None or campaign_dict is None:
         return err_resp
 
@@ -1360,7 +1524,9 @@ def start_play_session_api(campaign_id: str):
 @app.route("/api/campaigns/<campaign_id>/play/action", methods=["POST"])
 def play_action_api(campaign_id: str):
     """Send a player action (and optional dice roll) to the AI Dungeon Master."""
-    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    campaign_path, campaign_dict, _is_owner, _assets_dir, err_resp = (
+        _resolve_playable_campaign_for_action(campaign_id)
+    )
     if err_resp is not None or campaign_path is None or campaign_dict is None:
         return err_resp
 
@@ -1391,8 +1557,10 @@ def play_action_api(campaign_id: str):
 
 @app.route("/api/campaigns/<campaign_id>/play/roll", methods=["POST"])
 def play_roll_dice_api(campaign_id: str):
-    """Roll a D&D dice expression and store it in the campaign's play history."""
-    campaign_path, _campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    """Roll a D&D dice expression and store it in the player's isolated play history."""
+    campaign_path, _campaign_dict, _is_owner, _assets_dir, err_resp = (
+        _resolve_playable_campaign_for_action(campaign_id)
+    )
     if err_resp is not None or campaign_path is None:
         return err_resp
 
@@ -1427,7 +1595,9 @@ def play_roll_dice_api(campaign_id: str):
 @app.route("/api/campaigns/<campaign_id>/play/tabletop", methods=["POST"])
 def play_tabletop_api(campaign_id: str):
     """Update live tabletop state (combat tracker, HP, conditions, plot progress, notes)."""
-    campaign_path, campaign_dict, err_resp = _resolve_owned_campaign_for_write(campaign_id)
+    campaign_path, campaign_dict, _is_owner, _assets_dir, err_resp = (
+        _resolve_playable_campaign_for_action(campaign_id)
+    )
     if err_resp is not None or campaign_path is None or campaign_dict is None:
         return err_resp
 
@@ -1457,6 +1627,185 @@ def play_tabletop_api(campaign_id: str):
         return jsonify({"error": str(exc)}), 400
 
     return jsonify({"campaignId": campaign_id, "playState": play_state})
+
+
+autoplay_jobs = AutoPlayJobManager()
+
+
+def _current_owner_key() -> str:
+    """Return canonical username for the logged-in user, or empty string when auth is disabled."""
+    user = _get_current_user()
+    if user and isinstance(user.get("username"), str):
+        return user["username"].strip().lower()
+    return ""
+
+
+@app.route("/autoplay", methods=["GET"])
+def autoplay_active_campaign():
+    """Redirect the currently open session campaign to its AI Auto-Play Chronicle page."""
+    campaign_filename = _resolve_active_session_campaign_path()
+    if campaign_filename is None:
+        return render_template("404.html"), 404
+    campaign_id = extract_campaign_id_from_path(campaign_filename)
+    if not is_valid_campaign_id(campaign_id):
+        return render_template("404.html"), 404
+    return redirect(f"/campaigns/{campaign_id}/autoplay", code=302)
+
+
+@app.route("/campaigns/<campaign_id>/autoplay", methods=["GET"])
+def autoplay_campaign_page(campaign_id: str):
+    """Render the AI Auto-Play Progress & D&D Battle Mini-Game screen (own or published campaign)."""
+    resolved = _resolve_playable_campaign(campaign_id)
+    if resolved is None:
+        return render_template("404.html"), 404
+
+    campaign_path, campaign_dict, is_owner, _assets_dir = resolved
+    if is_owner:
+        session.permanent = True
+        session["campaign.id"] = str(campaign_path)
+
+    sessions_count, hours_per_session = _resolve_campaign_sessions_and_hours(campaign_dict)
+    bootstrap_payload = {
+        "heroes": campaign_dict.get("playerCharacters") or [],
+        "monsters": campaign_dict.get("monsters") or [],
+        "numberOfSessions": sessions_count,
+        "hoursPerSession": hours_per_session,
+        "defaultTurnsPerHour": "auto",
+    }
+    bootstrap_json = json.dumps(bootstrap_payload).replace("</", "<\\/")
+
+    return render_template(
+        "autoplay_campaign.html",
+        campaign_id=campaign_id,
+        campaign_title=campaign_dict.get("title") or campaign_id,
+        campaign_setting=campaign_dict.get("setting") or "",
+        sessions_count=sessions_count,
+        hours_per_session=hours_per_session,
+        current_user=_get_current_user(),
+        is_owner=is_owner,
+        is_published=bool(campaign_dict.get("published", False)),
+        published_by=str(campaign_dict.get("publishedBy") or campaign_dict.get("owner") or ""),
+        bootstrap_json=bootstrap_json,
+    )
+
+
+@app.route("/api/campaigns/<campaign_id>/autoplay/start", methods=["POST"])
+def start_autoplay_campaign_api(campaign_id: str):
+    """Start an in-memory AI campaign playthrough + PDF build job for own or published campaigns."""
+    campaign_path, campaign_dict, _is_owner, assets_dir, err_resp = (
+        _resolve_playable_campaign_for_action(campaign_id)
+    )
+    if err_resp is not None or campaign_path is None or campaign_dict is None or assets_dir is None:
+        return err_resp
+
+    input_json = request.get_json(silent=True)
+    if input_json is None:
+        input_json = {}
+    if not isinstance(input_json, dict):
+        return jsonify({"error": "Invalid JSON request body."}), 400
+
+    raw_tph = input_json.get("turnsPerHour")
+    turns_per_hour: int | None = None
+    if raw_tph is not None and raw_tph != "" and str(raw_tph).strip().lower() != "auto":
+        if (
+            isinstance(raw_tph, bool)
+            or not isinstance(raw_tph, int)
+            or raw_tph < MIN_TURNS_PER_HOUR
+            or raw_tph > MAX_TURNS_PER_HOUR
+        ):
+            return (
+                jsonify(
+                    {
+                        "error": (
+                            f"turnsPerHour must be 'auto' or an integer between "
+                            f"{MIN_TURNS_PER_HOUR} and {MAX_TURNS_PER_HOUR}."
+                        )
+                    }
+                ),
+                400,
+            )
+        turns_per_hour = raw_tph
+
+    max_turns = input_json.get("maxTurns")
+    if max_turns is not None:
+        if (
+            isinstance(max_turns, bool)
+            or not isinstance(max_turns, int)
+            or max_turns < MIN_AUTOPLAY_TURNS
+            or max_turns > MAX_AUTOPLAY_TURNS
+        ):
+            return (
+                jsonify(
+                    {
+                        "error": (
+                            f"maxTurns must be an integer between "
+                            f"{MIN_AUTOPLAY_TURNS} and {MAX_AUTOPLAY_TURNS}."
+                        )
+                    }
+                ),
+                400,
+            )
+
+    include_scene_images = bool(input_json.get("includeSceneImages", False))
+    fetch_remote = bool(app.config.get("PDF_FETCH_REMOTE_IMAGES", True))
+    run_async = bool(app.config.get("AUTOPLAY_ASYNC", True))
+
+    try:
+        job = autoplay_jobs.start_job(
+            campaign_id=campaign_id,
+            campaign_data=campaign_dict,
+            campaigns_dir=assets_dir,
+            owner=_current_owner_key(),
+            max_turns=max_turns,
+            turns_per_hour=turns_per_hour,
+            include_scene_images=include_scene_images,
+            fetch_remote_images=fetch_remote,
+            run_async=run_async,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    return jsonify({"campaignId": campaign_id, "job": job}), 202
+
+
+@app.route("/api/campaigns/<campaign_id>/autoplay/<job_id>/status", methods=["GET"])
+def get_autoplay_status_api(campaign_id: str, job_id: str):
+    """Poll progress for an in-memory AI playthrough & PDF generation job."""
+    if _resolve_playable_campaign(campaign_id) is None:
+        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+
+    job = autoplay_jobs.get_status(
+        job_id=job_id,
+        campaign_id=campaign_id,
+        owner=_current_owner_key(),
+    )
+    if job is None:
+        return jsonify({"error": "Auto-play job not found."}), 404
+    return jsonify({"campaignId": campaign_id, "job": job})
+
+
+@app.route("/api/campaigns/<campaign_id>/autoplay/<job_id>/pdf", methods=["GET"])
+def download_autoplay_pdf_api(campaign_id: str, job_id: str):
+    """Download the generated PDF chronicle from a completed in-memory AI playthrough."""
+    if _resolve_playable_campaign(campaign_id) is None:
+        return jsonify({"error": f"Saved campaign not found: {campaign_id}"}), 404
+
+    pdf_bytes, filename, status = autoplay_jobs.get_pdf(
+        job_id=job_id,
+        campaign_id=campaign_id,
+        owner=_current_owner_key(),
+    )
+    if status == "missing":
+        return jsonify({"error": "Auto-play job not found."}), 404
+    if pdf_bytes is None:
+        return jsonify({"error": f"Chronicle PDF is not ready yet (status: {status})."}), 409
+
+    response = make_response(pdf_bytes, 200)
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = (
+        f'attachment; filename="{filename or "adventure_chronicle.pdf"}"'
+    )
+    return response
 
 
 @app.route("/api/storyline/brainstorm", methods=["POST"])

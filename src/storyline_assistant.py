@@ -111,6 +111,8 @@ class StorylineAssistant:
         hours = str(ctx.get("numberOfHoursPerSession") or "3").strip()
         current_storyline = str(ctx.get("currentStoryLine") or "").strip()
         current_draft = str(ctx.get("currentDraft") or "").strip()
+        campaign_title = str(ctx.get("campaignTitle") or "").strip()
+        is_existing_campaign = bool(ctx.get("isExistingCampaign"))
 
         clean_history = _sanitize_history(history)
         history_lines = [
@@ -120,11 +122,23 @@ class StorylineAssistant:
         history_block = "\n".join(history_lines) if history_lines else "(Conversation starting now)"
 
         draft_context = current_draft or current_storyline or "(None yet)"
+        campaign_line = (
+            f"- Existing Campaign Being Refined: {campaign_title or 'Active Campaign'}\n"
+            if is_existing_campaign
+            else ""
+        )
+        refine_instruction = (
+            "Preserve the core identity and any manual edits in the Current Story Line Draft unless the DM "
+            "explicitly asks to replace them. "
+            if is_existing_campaign or current_draft
+            else ""
+        )
 
         prompt = (
             f"{STORYLINE_BRAINSTORM_MARKER}\n"
             f"Respond ONLY with valid JSON matching the provided schema.\n\n"
             f"CAMPAIGN PARAMETERS:\n"
+            f"{campaign_line}"
             f"- Setting: {setting}\n"
             f"- Party Size: {party_size} players at Level {level}\n"
             f"- Scope: {sessions} sessions ({hours} hours each)\n"
@@ -136,7 +150,7 @@ class StorylineAssistant:
             f"latest input, suggest concrete twists/hooks/villains tailored to a level-{level} {sessions}-session arc, "
             f"and ask 1-2 short follow-up questions if helpful.\n"
             f"2. In `draftStoryLine`, ALWAYS provide a complete, evocative, plain-text paragraph (3-6 sentences) "
-            f"that can be dropped straight into the Campaign Generator's 'Story Line' field.\n"
+            f"that can be dropped straight into the Campaign Generator's 'Story Line' field. {refine_instruction}\n"
             f"3. In `suggestedFollowUps`, provide 3 short, specific next-step prompts the DM can click to steer "
             f"the story further.\n"
             f"4. Set `suggestedSetting` ONLY if the DM requested a new or refined setting; otherwise null.\n"

@@ -6,7 +6,10 @@ After=docker.service
 [Service]
 TimeoutStartSec=0
 Restart=always
-ExecStart=/usr/bin/docker run --env-file=/home/leo/dev/dndcampaigncreator/.env -p 8000:8000 dndcampaigncreator:latest
+ExecStartPre=/usr/bin/env mkdir -p /opt/dndcampaigncreator/saved_campaigns /opt/dndcampaigncreator/logs
+ExecStartPre=-/usr/bin/docker rm -f dndcampaigncreator
+ExecStart=/usr/bin/docker run --rm --name dndcampaigncreator --env-file=/opt/dndcampaigncreator/.env -v /opt/dndcampaigncreator/saved_campaigns:/app/saved_campaigns -v /opt/dndcampaigncreator/logs:/app/logs -p 8000:8000 dndcampaigncreator:latest
+ExecStop=-/usr/bin/docker stop -t 10 dndcampaigncreator
 
 [Install]
 WantedBy=default.target

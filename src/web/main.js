@@ -13,11 +13,15 @@ const dragonForgeCanvas = document.getElementById('dragon-forge-canvas');
 const d20RollReadout = document.getElementById('d20-roll-readout');
 const savedCampaignsList = document.getElementById('saved-campaigns-list');
 const refreshCampaignsBtn = document.getElementById('refresh-campaigns-btn');
+const publishedCampaignsList = document.getElementById('published-campaigns-list');
+const refreshPublishedBtn = document.getElementById('refresh-published-btn');
 const workspaceLayout = document.getElementById('workspace-layout');
 const toggleInputsPaneBtn = document.getElementById('toggle-inputs-pane-btn');
 const storyPaneTitle = document.getElementById('story-pane-title');
 const storyPaneActions = document.getElementById('story-pane-actions');
 const storyPanePlayLink = document.getElementById('story-pane-play-link');
+const storyPaneAutoplayLink = document.getElementById('story-pane-autoplay-link');
+const storyPanePublishBtn = document.getElementById('story-pane-publish-btn');
 const storyPanePdfLink = document.getElementById('story-pane-pdf-link');
 const storyPaneFullLink = document.getElementById('story-pane-full-link');
 const storyPaneEmpty = document.getElementById('story-pane-empty');
@@ -167,6 +171,19 @@ async function loadCampaignInputsIntoForm(campaignId) {
         }
         if (data.inputs) {
             populateFormInputs(data.inputs);
+            if (
+                storylineModal &&
+                storylineModal.style.display === 'flex' &&
+                storylineBoundCampaignId === campaignId &&
+                storylineDraftSource === 'synced' &&
+                storylineDraftPreview
+            ) {
+                const loadedStory = String(data.inputs.storyLine || '').trim();
+                storylineOriginalSnapshot = loadedStory;
+                storylineDraftPreview.value = loadedStory;
+                updateUseDraftButtonState();
+                syncStorylineDraftMetaUI();
+            }
         }
         if (data.title) {
             if (storyPaneTitle) {
@@ -232,6 +249,9 @@ function openCampaignInStoryPane(campaignId, campaignTitle, options) {
     if (storyPanePlayLink) {
         storyPanePlayLink.href = `${campaignUrl}/play`;
     }
+    if (storyPaneAutoplayLink) {
+        storyPaneAutoplayLink.href = `${campaignUrl}/autoplay`;
+    }
     if (storyPanePdfLink) {
         storyPanePdfLink.href = `${campaignUrl}/pdf`;
     }
@@ -249,6 +269,7 @@ function openCampaignInStoryPane(campaignId, campaignTitle, options) {
         storyPaneFrame.src = frameUrl;
     }
     syncEditingModeUI(campaignTitle || 'Campaign Story');
+    syncStoryPanePublishButton();
     updateActiveCardHighlight();
 
     if (!opts.skipInputsFetch) {
@@ -341,6 +362,12 @@ function renderSavedCampaigns(campaigns) {
         const title = document.createElement('div');
         title.className = 'saved-campaign-title';
         title.textContent = campaign.title || 'Untitled Campaign';
+        if (campaign.published) {
+            const pubBadge = document.createElement('span');
+            pubBadge.className = 'campaign-published-badge';
+            pubBadge.textContent = 'Published';
+            title.appendChild(pubBadge);
+        }
         info.appendChild(title);
 
         const metaParts = [];
@@ -404,6 +431,24 @@ function renderSavedCampaigns(campaigns) {
         });
         actions.appendChild(pdfLink);
 
+        const publishBtn = document.createElement('button');
+        publishBtn.type = 'button';
+        publishBtn.className =
+            'campaign-publish-btn' + (campaign.published ? ' is-published' : '');
+        publishBtn.textContent = campaign.published ? 'Unpublish' : 'Publish';
+        publishBtn.title = campaign.published
+            ? 'Make this campaign private again'
+            : 'Publish this campaign so any user can play it';
+        publishBtn.addEventListener('click', async () => {
+            publishBtn.disabled = true;
+            try {
+                await toggleCampaignPublished(campaign.id, !campaign.published);
+            } finally {
+                publishBtn.disabled = false;
+            }
+        });
+        actions.appendChild(publishBtn);
+
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.className = 'campaign-delete-btn';
@@ -427,6 +472,7 @@ function renderSavedCampaigns(campaigns) {
                     clearStoryPane(true);
                 }
                 await loadSavedCampaigns(false);
+                await loadPublishedCampaigns();
             } catch (err) {
                 console.error('Error deleting campaign:', err);
                 output.textContent = `Unable to delete campaign: ${err.message}`;
@@ -496,6 +542,7 @@ async function loadSavedCampaigns(autoSelectInitial) {
         const data = await response.json();
         const campaigns = data.campaigns || [];
         renderSavedCampaigns(campaigns);
+        syncStoryPanePublishButton();
 
         if (autoSelectInitial && !activeCampaignId) {
             const params = new URLSearchParams(window.location.search);
@@ -524,12 +571,180 @@ async function loadSavedCampaigns(autoSelectInitial) {
     }
 }
 
+function syncStoryPanePublishButton() {
+    if (!storyPanePublishBtn) {
+        return;
+    }
+    const active = activeCampaignId
+        ? cachedCampaigns.find((c) => c.id === activeCampaignId)
+        : null;
+    const isPublished = Boolean(active && active.published);
+    storyPanePublishBtn.textContent = isPublished ? '🌐 Published ✓' : '🌐 Publish';
+    storyPanePublishBtn.classList.toggle('is-published', isPublished);
+    storyPanePublishBtn.title = isPublished
+        ? 'Published for any user to play — click to unpublish'
+        : 'Publish this campaign so any user can play it';
+}
+
+async function toggleCampaignPublished(campaignId, nextPublished) {
+    if (!campaignId) {
+        return;
+    }
+    try {
+        const resp = await fetch(
+            `/api/campaigns/${encodeURIComponent(campaignId)}/publish`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json'
+                },
+                body: JSON.stringify({ published: Boolean(nextPublished) })
+            }
+        );
+        if (resp.status === 401) {
+            window.location.href = '/login';
+            return;
+        }
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+            throw new Error(data.error || `Publish update failed (${resp.status})`);
+        }
+        output.textContent = data.published
+            ? 'Campaign published! Any user can now play it from Published Campaigns.'
+            : 'Campaign unpublished and returned to private.';
+        await loadSavedCampaigns(false);
+        await loadPublishedCampaigns();
+        syncStoryPanePublishButton();
+    } catch (err) {
+        console.error('Error toggling publish state:', err);
+        output.textContent = `Unable to update publish status: ${err.message}`;
+    }
+}
+
+function renderPublishedCampaigns(campaigns) {
+    if (!publishedCampaignsList) {
+        return;
+    }
+    const list = Array.isArray(campaigns) ? campaigns : [];
+    publishedCampaignsList.textContent = '';
+
+    if (list.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'saved-campaigns-empty';
+        empty.textContent = 'No published campaigns yet. Click Publish on any of your campaigns so other users can play it!';
+        publishedCampaignsList.appendChild(empty);
+        return;
+    }
+
+    list.forEach((campaign) => {
+        const card = document.createElement('div');
+        card.className = 'saved-campaign-card published-campaign-card';
+        card.setAttribute('data-published-campaign-id', campaign.id);
+
+        const info = document.createElement('div');
+        info.className = 'saved-campaign-info';
+
+        const title = document.createElement('div');
+        title.className = 'saved-campaign-title';
+        title.textContent = campaign.title || 'Untitled Campaign';
+        const authorTag = document.createElement('span');
+        authorTag.className = 'published-author-tag';
+        authorTag.textContent = `by ${campaign.publishedBy || 'Community DM'}`;
+        title.appendChild(authorTag);
+        info.appendChild(title);
+
+        const metaParts = [];
+        if (campaign.setting) {
+            metaParts.push(campaign.setting);
+        }
+        if (campaign.partySize) {
+            metaParts.push(`${campaign.partySize} Players`);
+        }
+        if (campaign.characterLevel) {
+            metaParts.push(`Lvl ${campaign.characterLevel}`);
+        }
+        if (typeof campaign.stepCount === 'number' && campaign.stepCount > 0) {
+            metaParts.push(`${campaign.stepCount} Plot Steps`);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'saved-campaign-meta';
+        meta.textContent = metaParts.join(' • ');
+        info.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'saved-campaign-actions';
+
+        const playLink = document.createElement('a');
+        playLink.className = 'campaign-play-btn';
+        playLink.href = `/campaigns/${encodeURIComponent(campaign.id)}/play`;
+        playLink.textContent = '⚔ Play';
+        actions.appendChild(playLink);
+
+        const autoPlayLink = document.createElement('a');
+        autoPlayLink.className = 'campaign-autoplay-btn';
+        autoPlayLink.href = `/campaigns/${encodeURIComponent(campaign.id)}/autoplay`;
+        autoPlayLink.textContent = 'Auto-Play PDF';
+        actions.appendChild(autoPlayLink);
+
+        card.appendChild(info);
+        card.appendChild(actions);
+        publishedCampaignsList.appendChild(card);
+    });
+}
+
+async function loadPublishedCampaigns() {
+    if (!publishedCampaignsList) {
+        return;
+    }
+    try {
+        const response = await fetch('/api/campaigns/published', {
+            headers: { Accept: 'application/json' }
+        });
+        if (response.status === 401) {
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(`Failed to load published campaigns (${response.status})`);
+        }
+        const data = await response.json();
+        renderPublishedCampaigns(data.campaigns || []);
+    } catch (err) {
+        console.error('Error loading published campaigns:', err);
+        publishedCampaignsList.textContent = '';
+        const errMsg = document.createElement('p');
+        errMsg.className = 'saved-campaigns-empty';
+        errMsg.textContent = 'Could not load published campaigns.';
+        publishedCampaignsList.appendChild(errMsg);
+    }
+}
+
+if (storyPanePublishBtn) {
+    storyPanePublishBtn.addEventListener('click', async () => {
+        if (!activeCampaignId) {
+            return;
+        }
+        const active = cachedCampaigns.find((c) => c.id === activeCampaignId);
+        const nextPublished = !(active && active.published);
+        storyPanePublishBtn.disabled = true;
+        try {
+            await toggleCampaignPublished(activeCampaignId, nextPublished);
+        } finally {
+            storyPanePublishBtn.disabled = false;
+        }
+    });
+}
+
 if (refreshCampaignsBtn) {
     refreshCampaignsBtn.addEventListener('click', () => loadSavedCampaigns(false));
+}
+if (refreshPublishedBtn) {
+    refreshPublishedBtn.addEventListener('click', () => loadPublishedCampaigns());
 }
 
 loadCurrentUser();
 loadSavedCampaigns(true);
+loadPublishedCampaigns();
 
 form.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -628,6 +843,10 @@ const resetStorylineChatBtn = document.getElementById('resetStorylineChatBtn');
 const storylineChatStatus = document.getElementById('storylineChatStatus');
 const storylineChatError = document.getElementById('storylineChatError');
 const storylineDraftPreview = document.getElementById('storylineDraftPreview');
+const storylineModalSubtitle = document.getElementById('storylineModalSubtitle');
+const storylineDraftLabel = document.getElementById('storylineDraftLabel');
+const storylineDraftStatusBadge = document.getElementById('storylineDraftStatusBadge');
+const revertStorylineDraftBtn = document.getElementById('revertStorylineDraftBtn');
 const storylineSuggestedSettingRow = document.getElementById('storylineSuggestedSettingRow');
 const applySuggestedSettingCheckbox = document.getElementById('applySuggestedSettingCheckbox');
 const suggestedSettingText = document.getElementById('suggestedSettingText');
@@ -641,9 +860,20 @@ const STARTER_STORYLINE_CHIPS = [
     'Refine and elevate my current story line'
 ];
 
+const CAMPAIGN_REFINE_STORYLINE_CHIPS = [
+    'Refine and elevate this current story line',
+    'Add a darker plot twist to this story line',
+    'Deepen the villain and raise the stakes',
+    'Tie the story line more closely to the party',
+    'Tighten and polish my manual edits'
+];
+
 let storylineHistory = [];
 let storylineSuggestedSetting = null;
 let storylineBusy = false;
+let storylineBoundCampaignId = undefined;
+let storylineOriginalSnapshot = '';
+let storylineDraftSource = 'synced'; // 'synced' | 'manual' | 'ai'
 
 function showStorylineError(msg) {
     if (!storylineChatError) {
@@ -676,6 +906,59 @@ function setStorylineBusy(busy) {
         storylineQuickChips.querySelectorAll('button').forEach((btn) => {
             btn.disabled = busy;
         });
+    }
+}
+
+function getActiveCampaignTitleForWorkshop() {
+    if (!activeCampaignId) {
+        return '';
+    }
+    const fromBanner = editingModeTitle && editingModeTitle.textContent.trim();
+    if (fromBanner) {
+        return fromBanner;
+    }
+    const matched = cachedCampaigns.find((c) => c.id === activeCampaignId);
+    return (matched && matched.title) || activeCampaignId;
+}
+
+function syncStorylineDraftMetaUI() {
+    const isViewingCampaign = Boolean(activeCampaignId);
+    const campaignTitle = getActiveCampaignTitleForWorkshop();
+    const currentDraftText = storylineDraftPreview ? storylineDraftPreview.value.trim() : '';
+    const hasOriginal = Boolean(storylineOriginalSnapshot);
+    const differsFromOriginal = hasOriginal && currentDraftText !== storylineOriginalSnapshot;
+
+    if (storylineModalSubtitle) {
+        storylineModalSubtitle.textContent = isViewingCampaign
+            ? `Refining the story line for "${campaignTitle}" — edit the current story line directly on the right or brainstorm updates with the AI on the left.`
+            : 'Chat back and forth with the AI Story Architect or edit your story line draft directly.';
+    }
+    if (storylineDraftLabel) {
+        storylineDraftLabel.textContent = isViewingCampaign
+            ? 'Current Campaign Story Line'
+            : 'Current Story Line Draft';
+    }
+    if (storylineDraftStatusBadge) {
+        if (!currentDraftText) {
+            storylineDraftStatusBadge.style.display = 'none';
+        } else if (storylineDraftSource === 'ai') {
+            storylineDraftStatusBadge.textContent = 'Updated by AI (still editable)';
+            storylineDraftStatusBadge.className = 'storyline-draft-badge is-ai';
+            storylineDraftStatusBadge.style.display = 'inline-block';
+        } else if (storylineDraftSource === 'manual' && differsFromOriginal) {
+            storylineDraftStatusBadge.textContent = 'Edited Manually';
+            storylineDraftStatusBadge.className = 'storyline-draft-badge is-manual';
+            storylineDraftStatusBadge.style.display = 'inline-block';
+        } else {
+            storylineDraftStatusBadge.textContent = isViewingCampaign
+                ? 'Loaded from Current Campaign'
+                : 'Loaded from Form';
+            storylineDraftStatusBadge.className = 'storyline-draft-badge is-synced';
+            storylineDraftStatusBadge.style.display = 'inline-block';
+        }
+    }
+    if (revertStorylineDraftBtn) {
+        revertStorylineDraftBtn.style.display = differsFromOriginal ? 'inline-block' : 'none';
     }
 }
 
@@ -720,9 +1003,14 @@ function renderStorylineFeed() {
         speaker.className = 'storyline-msg-speaker';
         speaker.textContent = 'AI Story Architect';
         welcome.appendChild(speaker);
-        const body = document.createTextNode(
-            "Tell me what kind of adventure you're picturing — a genre, villain, setting twist, or mood — or pick a starter prompt below. We'll shape your initial Story Line together before generating the full campaign!"
-        );
+        const campaignTitle = getActiveCampaignTitleForWorkshop();
+        const hasLoadedStory = Boolean(storylineDraftPreview && storylineDraftPreview.value.trim());
+        const welcomeText = activeCampaignId && hasLoadedStory
+            ? `I've loaded the current story line for "${campaignTitle}" on the right. You can edit it manually right there, or tell me how you'd like to expand, twist, or reshape it — any manual edits you make are automatically shared with me!`
+            : hasLoadedStory
+            ? "I've loaded your current Story Line on the right. Edit it directly or chat with me here to brainstorm twists, villains, and hooks together!"
+            : "Tell me what kind of adventure you're picturing — a genre, villain, setting twist, or mood — or pick a starter prompt below. We'll shape your initial Story Line together before generating the full campaign!";
+        const body = document.createTextNode(welcomeText);
         welcome.appendChild(body);
         storylineChatFeed.appendChild(welcome);
         return;
@@ -764,16 +1052,24 @@ function updateSuggestedSettingUI(setting) {
 function resetStorylineWorkshop() {
     storylineHistory = [];
     clearStorylineError();
+    const currentFormStory = storyLineInput ? storyLineInput.value.trim() : '';
+    storylineOriginalSnapshot = currentFormStory;
+    storylineDraftSource = 'synced';
     if (storylineChatInput) {
         storylineChatInput.value = '';
     }
     if (storylineDraftPreview) {
-        storylineDraftPreview.value = '';
+        storylineDraftPreview.value = currentFormStory;
     }
     updateSuggestedSettingUI(null);
     updateUseDraftButtonState();
+    syncStorylineDraftMetaUI();
     renderStorylineFeed();
-    renderStorylineChips(STARTER_STORYLINE_CHIPS);
+    renderStorylineChips(
+        activeCampaignId && currentFormStory
+            ? CAMPAIGN_REFINE_STORYLINE_CHIPS
+            : STARTER_STORYLINE_CHIPS
+    );
 }
 
 function openStorylineModal() {
@@ -781,11 +1077,43 @@ function openStorylineModal() {
         return;
     }
     clearStorylineError();
-    if (storylineHistory.length === 0) {
+    const targetCampaignKey = activeCampaignId || null;
+    const currentFormStory = storyLineInput ? storyLineInput.value.trim() : '';
+    const switchedCampaign = storylineBoundCampaignId !== targetCampaignKey;
+
+    if (switchedCampaign) {
+        storylineBoundCampaignId = targetCampaignKey;
+        storylineHistory = [];
+        storylineOriginalSnapshot = currentFormStory;
+        storylineDraftSource = 'synced';
+        updateSuggestedSettingUI(null);
+        if (storylineDraftPreview) {
+            storylineDraftPreview.value = currentFormStory;
+        }
         renderStorylineFeed();
-        renderStorylineChips(STARTER_STORYLINE_CHIPS);
-        updateUseDraftButtonState();
+        renderStorylineChips(
+            activeCampaignId && currentFormStory
+                ? CAMPAIGN_REFINE_STORYLINE_CHIPS
+                : STARTER_STORYLINE_CHIPS
+        );
+    } else {
+        storylineOriginalSnapshot = currentFormStory;
+        if (storylineDraftPreview && !storylineDraftPreview.value.trim() && currentFormStory) {
+            storylineDraftPreview.value = currentFormStory;
+            storylineDraftSource = 'synced';
+        }
+        if (storylineHistory.length === 0) {
+            renderStorylineFeed();
+            renderStorylineChips(
+                activeCampaignId && currentFormStory
+                    ? CAMPAIGN_REFINE_STORYLINE_CHIPS
+                    : STARTER_STORYLINE_CHIPS
+            );
+        }
     }
+
+    updateUseDraftButtonState();
+    syncStorylineDraftMetaUI();
     storylineModal.style.display = 'flex';
     storylineModal.setAttribute('aria-hidden', 'false');
     if (storylineChatInput) {
@@ -836,6 +1164,8 @@ async function sendStorylineBrainstormMessage(explicitText) {
                 characterLevel: characterLevelInput ? characterLevelInput.value : '2',
                 numberOfSessions: numberOfSessionsInput ? numberOfSessionsInput.value : '4',
                 numberOfHoursPerSession: hoursPerSessionInput ? hoursPerSessionInput.value : '3',
+                campaignTitle: getActiveCampaignTitleForWorkshop(),
+                isExistingCampaign: Boolean(activeCampaignId),
                 currentStoryLine: storyLineInput ? storyLineInput.value : '',
                 currentDraft: storylineDraftPreview ? storylineDraftPreview.value : ''
             }
@@ -866,7 +1196,9 @@ async function sendStorylineBrainstormMessage(explicitText) {
 
         if (storylineDraftPreview && data.draftStoryLine) {
             storylineDraftPreview.value = data.draftStoryLine;
+            storylineDraftSource = 'ai';
             updateUseDraftButtonState();
+            syncStorylineDraftMetaUI();
         }
         if (Array.isArray(data.suggestedFollowUps) && data.suggestedFollowUps.length > 0) {
             renderStorylineChips(data.suggestedFollowUps);
@@ -900,7 +1232,23 @@ if (resetStorylineChatBtn) {
     resetStorylineChatBtn.addEventListener('click', resetStorylineWorkshop);
 }
 if (storylineDraftPreview) {
-    storylineDraftPreview.addEventListener('input', updateUseDraftButtonState);
+    storylineDraftPreview.addEventListener('input', () => {
+        storylineDraftSource = 'manual';
+        updateUseDraftButtonState();
+        syncStorylineDraftMetaUI();
+    });
+}
+if (revertStorylineDraftBtn) {
+    revertStorylineDraftBtn.addEventListener('click', () => {
+        if (!storylineDraftPreview) {
+            return;
+        }
+        storylineDraftPreview.value = storylineOriginalSnapshot;
+        storylineDraftSource = 'synced';
+        updateUseDraftButtonState();
+        syncStorylineDraftMetaUI();
+        storylineDraftPreview.focus();
+    });
 }
 if (storylineChatForm) {
     storylineChatForm.addEventListener('submit', (event) => {

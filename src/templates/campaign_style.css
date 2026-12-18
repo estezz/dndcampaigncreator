@@ -718,6 +718,27 @@ table.loot-table th { background: rgba(197, 160, 89, 0.2); }
     color: #fff;
   }
 
+  .autoplay-campaign-btn {
+    display: inline-block;
+    text-decoration: none;
+    background-color: #5b2c6f;
+    color: #fffdf8;
+    border: 1.5px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+  }
+
+  .autoplay-campaign-btn:hover,
+  .autoplay-campaign-btn:focus-visible {
+    background-color: #431e54;
+    color: #fff;
+  }
+
   /* Focus return highlight after editing a section or item */
   [tabindex="-1"]:focus {
     outline: none;
@@ -2195,12 +2216,14 @@ table.loot-table th { background: rgba(197, 160, 89, 0.2); }
     .rules-lookup-btn,
     .download-pdf-btn,
     .play-campaign-btn,
+    .autoplay-campaign-btn,
     .sync-party-btn,
     .campaign-top-actions,
     .modal,
     .pdf-progress-overlay,
     #pdf-progress-overlay,
     #play-campaign-button,
+    #autoplay-campaign-button,
     #rules-lookup-button,
     #download-button,
     #download-pdf-button {

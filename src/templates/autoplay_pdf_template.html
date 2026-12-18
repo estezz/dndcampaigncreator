@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }} — Adventure Chronicle</title>
+    <style>
+        @page {
+            size: letter;
+            margin: 0.65in 0.7in;
+            @bottom-center {
+                content: "{{ title }} — Page " counter(page) " of " counter(pages);
+                font-family: Georgia, serif;
+                font-size: 8.5pt;
+                color: #7a6343;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 10.5pt;
+            line-height: 1.52;
+            color: #241911;
+            background: #ffffff;
+        }
+
+        .chronicle-cover {
+            border: 2.5px solid #8b0000;
+            border-radius: 8px;
+            padding: 20px 24px;
+            background: #fdf6e3;
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .chronicle-kicker {
+            font-size: 8.5pt;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #9e7b36;
+            margin: 0 0 6px 0;
+        }
+
+        .chronicle-title {
+            font-size: 23pt;
+            font-weight: bold;
+            color: #7c0a02;
+            margin: 0 0 6px 0;
+            line-height: 1.18;
+        }
+
+        .chronicle-setting {
+            font-size: 11pt;
+            font-style: italic;
+            color: #5b4523;
+            margin: 0 0 12px 0;
+        }
+
+        .chronicle-stats-strip {
+            display: table;
+            width: 100%;
+            border-top: 1px solid #d5be8e;
+            padding-top: 10px;
+            margin-top: 8px;
+        }
+
+        .chronicle-stat-cell {
+            display: table-cell;
+            width: 20%;
+            text-align: center;
+            vertical-align: top;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 12.5pt;
+            font-weight: bold;
+            color: #7c0a02;
+        }
+
+        .stat-label {
+            display: block;
+            font-size: 7.2pt;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #6b5331;
+        }
+
+        .premise-box {
+            background: #faf3e0;
+            border-left: 4px solid #c5a059;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .premise-box h2 {
+            margin: 0 0 6px 0;
+            font-size: 12pt;
+            color: #7c0a02;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .premise-box p {
+            margin: 0 0 6px 0;
+        }
+
+        .premise-box p:last-child {
+            margin-bottom: 0;
+        }
+
+        .hero-art {
+            text-align: center;
+            margin: 12px 0 18px 0;
+            page-break-inside: avoid;
+        }
+
+        .hero-art img {
+            max-width: 100%;
+            max-height: 230px;
+            border: 2px solid #c5a059;
+            border-radius: 6px;
+        }
+
+        .hero-art-caption {
+            font-size: 8.5pt;
+            font-style: italic;
+            color: #6b5331;
+            margin-top: 4px;
+        }
+
+        .section-heading {
+            font-size: 13.5pt;
+            color: #7c0a02;
+            border-bottom: 2px solid #c5a059;
+            padding-bottom: 4px;
+            margin: 18px 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            page-break-after: avoid;
+        }
+
+        .party-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            font-size: 9.5pt;
+        }
+
+        .party-table th {
+            background: #f0e2c0;
+            color: #5b3b12;
+            text-align: left;
+            padding: 6px 8px;
+            border: 1px solid #d5be8e;
+            font-size: 8.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .party-table td {
+            padding: 6px 8px;
+            border: 1px solid #e0cfa8;
+            vertical-align: middle;
+        }
+
+        .party-portrait {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 1px solid #c5a059;
+            object-fit: cover;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        .status-standing {
+            color: #1e6b34;
+            font-weight: bold;
+        }
+
+        .status-fallen {
+            color: #9e1c13;
+            font-weight: bold;
+        }
+
+        /* Session & Turn Index */
+        .session-index-box {
+            background: #faf4e4;
+            border: 1px solid #d9c598;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            page-break-inside: avoid;
+        }
+
+        .session-index-title {
+            margin: 0 0 8px 0;
+            font-size: 10.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #7c0a02;
+        }
+
+        .session-index-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .session-index-item {
+            margin-bottom: 6px;
+            font-size: 9.3pt;
+        }
+
+        .session-index-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .session-index-turns {
+            margin: 3px 0 0 18px;
+            padding: 0;
+            list-style: disc;
+            color: #554026;
+            font-size: 8.8pt;
+        }
+
+        .session-index-turns li {
+            margin: 1px 0;
+        }
+
+        /* Session Section Wrapper */
+        .session-section {
+            margin-top: 18px;
+            margin-bottom: 16px;
+        }
+
+        .session-banner {
+            background: linear-gradient(90deg, #7c0a02 0%, #5a0b05 100%);
+            color: #fdf6e3;
+            border: 1.5px solid #c5a059;
+            border-radius: 7px;
+            padding: 10px 14px;
+            margin-bottom: 11px;
+            page-break-after: avoid;
+        }
+
+        .session-kicker {
+            display: inline-block;
+            background: #c5a059;
+            color: #2b1808;
+            font-size: 7.5pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 2px 7px;
+            border-radius: 3px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .session-title {
+            display: inline;
+            font-size: 13pt;
+            font-weight: bold;
+            color: #fff6dc;
+            margin: 0;
+            vertical-align: middle;
+        }
+
+        .session-meta {
+            margin-top: 4px;
+            font-size: 8.3pt;
+            color: #ebdcb8;
+        }
+
+        .session-turns {
+            border-left: 2.5px solid #d5be8e;
+            margin-left: 8px;
+            padding-left: 12px;
+        }
+
+        /* Individual Turn Card nested inside a Session */
+        .turn-card {
+            border: 1px solid #dccaa2;
+            border-left: 4px solid #8b0000;
+            border-radius: 6px;
+            padding: 11px 14px;
+            margin-bottom: 12px;
+            background: #fffdf7;
+            page-break-inside: avoid;
+        }
+
+        .turn-card.turn-type-roleplay {
+            border-left-color: #5b2c6f;
+            background: #fdfaff;
+        }
+
+        .turn-card.turn-type-battle {
+            border-left-color: #9e1c13;
+            background: #fffaf8;
+        }
+
+        .turn-card.turn-type-exploration {
+            border-left-color: #2e6b3e;
+            background: #fafdf9;
+        }
+
+        .turn-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .turn-header {
+            margin-bottom: 7px;
+            border-bottom: 1px solid #eadcbe;
+            padding-bottom: 5px;
+        }
+
+        .turn-badge {
+            display: inline-block;
+            background: #8b0000;
+            color: #fff6e0;
+            font-size: 7.5pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            padding: 2px 7px;
+            border-radius: 3px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .turn-type-pill {
+            display: inline-block;
+            font-size: 7pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        .turn-type-pill.is-roleplay {
+            background: #efe2f7;
+            color: #5b2c6f;
+            border: 1px solid #c9a6de;
+        }
+
+        .turn-type-pill.is-battle {
+            background: #fdecea;
+            color: #9e1c13;
+            border: 1px solid #e6a8a2;
+        }
+
+        .turn-type-pill.is-exploration {
+            background: #e6f4ea;
+            color: #1e6b34;
+            border: 1px solid #a9d6b5;
+        }
+
+        .turn-title {
+            display: inline;
+            font-size: 11.8pt;
+            font-weight: bold;
+            color: #5c120b;
+            margin: 0;
+            vertical-align: middle;
+        }
+
+        .turn-meta-sub {
+            font-size: 8.2pt;
+            color: #7c623d;
+            margin-top: 3px;
+            font-style: italic;
+        }
+
+        .hero-action-box {
+            background: #eef6ef;
+            border: 1px solid #bfd7c3;
+            border-left: 3px solid #2e6b3e;
+            border-radius: 4px;
+            padding: 7px 10px;
+            margin: 8px 0;
+            font-size: 9.8pt;
+        }
+
+        .hero-action-speaker {
+            font-weight: bold;
+            color: #1f542d;
+        }
+
+        .roll-pill {
+            display: inline-block;
+            margin: 4px 0 8px 0;
+            padding: 3px 9px;
+            border-radius: 4px;
+            font-size: 8.5pt;
+            font-weight: bold;
+            background: #f5ebd2;
+            border: 1px solid #c5a059;
+            color: #4d3515;
+        }
+
+        .roll-pill.is-nat20 {
+            background: #fff3c4;
+            border-color: #d49b1a;
+            color: #6b4500;
+        }
+
+        .roll-pill.is-nat1 {
+            background: #fdecea;
+            border-color: #c94a43;
+            color: #8b1313;
+        }
+
+        .turn-scene-img {
+            text-align: center;
+            margin: 8px 0 10px 0;
+        }
+
+        .turn-scene-img img {
+            max-width: 100%;
+            max-height: 210px;
+            border-radius: 5px;
+            border: 1.5px solid #c5a059;
+        }
+
+        .dm-narration p {
+            margin: 0 0 7px 0;
+            text-align: justify;
+        }
+
+        .dm-narration p:last-child {
+            margin-bottom: 0;
+        }
+
+        .companions-box {
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px dashed #d5be8e;
+        }
+
+        .companion-line {
+            font-size: 9.3pt;
+            margin: 3px 0;
+            color: #3f2f1e;
+        }
+
+        .companion-name {
+            font-weight: bold;
+            color: #694518;
+        }
+
+        .hp-deltas {
+            margin-top: 7px;
+        }
+
+        .hp-pill {
+            display: inline-block;
+            font-size: 8pt;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 3px;
+            margin-right: 5px;
+            margin-top: 2px;
+        }
+
+        .hp-dmg {
+            background: #fdecea;
+            color: #9e1c13;
+            border: 1px solid #e6b0aa;
+        }
+
+        .hp-heal {
+            background: #e6f4ea;
+            color: #1e6b34;
+            border: 1px solid #a9d6b5;
+        }
+
+        .epilogue-box {
+            border: 2px solid #c5a059;
+            border-radius: 8px;
+            background: #fdf6e3;
+            padding: 15px 18px;
+            margin-top: 16px;
+            page-break-inside: avoid;
+        }
+
+        .epilogue-box h2 {
+            margin: 0 0 8px 0;
+            font-size: 13pt;
+            color: #7c0a02;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .epilogue-box p {
+            margin: 0 0 8px 0;
+        }
+
+        .epilogue-box p:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <header class="chronicle-cover">
+        <p class="chronicle-kicker">Dungeons &amp; Dragons 5e &bull; AI-Played Adventure Chronicle</p>
+        <h1 class="chronicle-title">{{ title }}</h1>
+        {% if setting %}
+        <p class="chronicle-setting">{{ setting }}</p>
+        {% endif %}
+        <div class="chronicle-stats-strip">
+            <div class="chronicle-stat-cell">
+                <span class="stat-value">{{ stats.sessionsPlayed }}</span>
+                <span class="stat-label">Sessions</span>
+            </div>
+            <div class="chronicle-stat-cell">
+                <span class="stat-value">{{ stats.totalHours }}h</span>
+                <span class="stat-label">Play Time</span>
+            </div>
+            <div class="chronicle-stat-cell">
+                <span class="stat-value">{{ stats.turnsPlayed }}</span>
+                <span class="stat-label">Total Turns</span>
+            </div>
+            <div class="chronicle-stat-cell">
+                <span class="stat-value">{{ stats.roleplayTurns | default(0) }} / {{ stats.battleTurns | default(0) }}</span>
+                <span class="stat-label">RP / Battle</span>
+            </div>
+            <div class="chronicle-stat-cell">
+                <span class="stat-value">{{ stats.survivingParty }} / {{ stats.partySize }}</span>
+                <span class="stat-label">Heroes Standing</span>
+            </div>
+        </div>
+    </header>
+
+    {% if setup or atmosphere %}
+    <section class="premise-box">
+        <h2>Campaign Premise</h2>
+        {% if atmosphere %}
+        <p><em>{{ atmosphere }}</em></p>
+        {% endif %}
+        {% if setup %}
+        <p>{{ setup }}</p>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if startingPointImage and startingPointImage.url %}
+    <div class="hero-art">
+        <img src="{{ startingPointImage.url }}" alt="Starting Point" />
+        {% if startingPointImage.description %}
+        <div class="hero-art-caption">{{ startingPointImage.description }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if partyFinalState %}
+    <h2 class="section-heading">The Adventuring Party (Final Standing)</h2>
+    <table class="party-table">
+        <thead>
+            <tr>
+                <th>Hero</th>
+                <th>Lineage &amp; Class</th>
+                <th>Level</th>
+                <th>AC</th>
+                <th>Final HP</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for member in partyFinalState %}
+            <tr>
+                <td>
+                    {% if member.imageUrl %}
+                    <img class="party-portrait" src="{{ member.imageUrl }}" alt="{{ member.name }}" />
+                    {% endif %}
+                    <strong>{{ member.name }}</strong>
+                </td>
+                <td>{{ member.race }} {{ member.characterClass }}</td>
+                <td>{{ member.level }}</td>
+                <td>{{ member.ac }}</td>
+                <td>{{ member.hp }} / {{ member.maxHp }}</td>
+                <td>
+                    {% if member.hp > 0 %}
+                    <span class="status-standing">Standing</span>
+                    {% else %}
+                    <span class="status-fallen">Unconscious</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {% if sessions %}
+    <nav class="session-index-box" aria-label="Session Index">
+        <h2 class="session-index-title">Chronicle Contents (By Session &amp; Turn)</h2>
+        <ul class="session-index-list">
+            {% for sess in sessions %}
+            <li class="session-index-item">
+                <strong>Session {{ sess.sessionNumber }}:</strong> {{ sess.sessionTitle }}
+                ({{ sess.hourCount | default(1) }}h &bull; {{ sess.turnCount }} {% if sess.turnCount == 1 %}turn{% else %}turns{% endif %}: {{ sess.roleplayCount | default(0) }} Roleplay, {{ sess.battleCount | default(0) }} Battle)
+                <ul class="session-index-turns">
+                    {% for turn in sess.turns %}
+                    <li>Hr {{ turn.hourNumber | default(1) }} &bull; Turn {{ turn.sessionTurnNumber }} [{{ (turn.turnType or 'roleplay') | capitalize }}] &mdash; {{ turn.chapterTitle }}</li>
+                    {% endfor %}
+                </ul>
+            </li>
+            {% endfor %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    <h2 class="section-heading">Session-by-Session Adventure Chronicle</h2>
+    {% for sess in sessions %}
+    <section class="session-section" data-session-number="{{ sess.sessionNumber }}">
+        <header class="session-banner">
+            <span class="session-kicker">Session {{ sess.sessionNumber }}</span>
+            <h3 class="session-title">{{ sess.sessionTitle }}</h3>
+            <div class="session-meta">
+                {{ sess.hourCount | default(1) }} {% if (sess.hourCount | default(1)) == 1 %}Hour{% else %}Hours{% endif %}
+                &bull;
+                {{ sess.turnCount }} {% if sess.turnCount == 1 %}Turn{% else %}Turns{% endif %}
+                ({{ sess.roleplayCount | default(0) }} Roleplay, {{ sess.battleCount | default(0) }} Battle, {{ sess.explorationCount | default(0) }} Exploration)
+                &bull;
+                {{ sess.rollCount }} {% if sess.rollCount == 1 %}Dice Roll{% else %}Dice Rolls{% endif %}
+                {% if sess.plotArcs %}
+                &bull; Plot Arc: {{ sess.plotArcs | join(" → ") }}
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="session-turns">
+            {% for turn in sess.turns %}
+            <article class="turn-card turn-type-{{ turn.turnType or 'roleplay' }}" data-session="{{ sess.sessionNumber }}" data-hour="{{ turn.hourNumber | default(1) }}" data-session-turn="{{ turn.sessionTurnNumber }}" data-turn-type="{{ turn.turnType or 'roleplay' }}">
+                <div class="turn-header">
+                    <span class="turn-badge">Session {{ sess.sessionNumber }} &bull; Hour {{ turn.hourNumber | default(1) }} &bull; Turn {{ turn.sessionTurnNumber }}</span>
+                    <span class="turn-type-pill is-{{ turn.turnType or 'roleplay' }}">{{ (turn.turnType or 'roleplay') | capitalize }}</span>
+                    <h4 class="turn-title">{{ turn.chapterTitle }}</h4>
+                    <div class="turn-meta-sub">
+                        Overall Turn {{ turn.turnNumber }}{% if turn.stepTitle %} &bull; Plot Step: {{ turn.stepTitle }}{% endif %}
+                    </div>
+                </div>
+
+                {% if turn.heroAction %}
+                <div class="hero-action-box">
+                    <span class="hero-action-speaker">{{ turn.heroSpeaker }}:</span>
+                    {{ turn.heroAction }}
+                </div>
+                {% endif %}
+
+                {% if turn.rollSummary %}
+                <div class="roll-pill {% if turn.roll and turn.roll.isNat20 %}is-nat20{% elif turn.roll and turn.roll.isNat1 %}is-nat1{% endif %}">
+                    &#127922; {{ turn.rollSummary }}
+                </div>
+                {% endif %}
+
+                {% if turn.sceneImage and turn.sceneImage.url %}
+                <div class="turn-scene-img">
+                    <img src="{{ turn.sceneImage.url }}" alt="{{ turn.chapterTitle }}" />
+                </div>
+                {% endif %}
+
+                <div class="dm-narration">
+                    {% for para in turn.dmParagraphs %}
+                    <p>{{ para }}</p>
+                    {% endfor %}
+                </div>
+
+                {% if turn.hpChanges %}
+                <div class="hp-deltas">
+                    {% for chg in turn.hpChanges %}
+                    <span class="hp-pill {% if chg.delta > 0 %}hp-heal{% else %}hp-dmg{% endif %}">
+                        {{ chg.targetName }} {% if chg.delta > 0 %}+{% endif %}{{ chg.delta }} HP{% if chg.reason %} ({{ chg.reason }}){% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if turn.companionMoments %}
+                <div class="companions-box">
+                    {% for comp in turn.companionMoments %}
+                    <div class="companion-line">
+                        <span class="companion-name">{{ comp.name }}:</span> {{ comp.text }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    <section class="epilogue-box">
+        <h2>Grand Finale &amp; Epilogue</h2>
+        {% for para in epilogueParagraphs %}
+        <p>{{ para }}</p>
+        {% endfor %}
+    </section>
+</body>
+</html>

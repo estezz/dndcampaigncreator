@@ -1,6 +1,9 @@
 .venv
 .vscode
 .idx
+.env
+.env.*
+.pytest_cache
 __pycache__
 *.pyc
 *.pyo
@@ -15,3 +18,8 @@ share
 .gitignore
 README.md
 firebase-debug.log
+saved_campaigns
+logs
+certs
+terraform
+dnd.tar.gz
