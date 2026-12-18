@@ -201,6 +201,8 @@ class TestSavedCampaignsPersistence:
                 "characterLevel": 2,
                 "numberOfSessions": 3,
                 "numberOfHoursPerSession": 3,
+                "campaignDifficulty": "Hard",
+                "campaignPace": "2",
                 "storyLine": "Initial forest blight mystery.",
             },
         )
@@ -228,6 +230,8 @@ class TestSavedCampaignsPersistence:
         orig_inputs = inputs_resp.get_json()["inputs"]
         assert orig_inputs["campaignSetting"] == "Forgotten Realms"
         assert orig_inputs["partySize"] == 2
+        assert orig_inputs["campaignDifficulty"] == "Hard"
+        assert orig_inputs["campaignPace"] == 2
         assert orig_inputs["storyLine"] == "Initial forest blight mystery."
 
         # Update inputs on the active campaign -> MUST update same file, NOT create a second file
@@ -239,6 +243,8 @@ class TestSavedCampaignsPersistence:
                 "characterLevel": 5,
                 "numberOfSessions": 4,
                 "numberOfHoursPerSession": 4,
+                "campaignDifficulty": "Deadly",
+                "campaignPace": 4,
                 "storyLine": "A skyship relic heist across the towers of Sharn.",
             },
         )
@@ -260,6 +266,8 @@ class TestSavedCampaignsPersistence:
         assert len(updated["mainPlotSteps"]) == 4
         assert "skyship relic heist" in updated["setup"].lower()
         assert updated["originalInputs"]["numberOfHoursPerSession"] == 4
+        assert updated["originalInputs"]["campaignDifficulty"] == "Deadly"
+        assert updated["originalInputs"]["campaignPace"] == 4
         assert updated["mainPlotSteps"][0]["media"][0]["title"] == "Existing Village Map"
 
         # Invalid/missing campaign ID -> 404; empty payload -> 400
@@ -305,3 +313,23 @@ class TestSavedCampaignsPersistence:
         assert "class DragonForgeAnimator" in anim_js
         assert "class CampaignProgressShowcase" in anim_js
         assert "durationMs: 10000" in main_js
+
+    def test_landing_page_includes_difficulty_and_pace_dropdowns(self, client) -> None:
+        """Verify the initial inputs form renders Campaign Difficulty and Campaign Pace dropdowns."""
+        test_client, _ = client
+        index_html = test_client.get("/").get_data(as_text=True)
+
+        assert '<select id="campaignDifficulty" name="campaignDifficulty"' in index_html
+        for difficulty in ("Story", "Easy", "Medium", "Hard", "Deadly"):
+            assert f'value="{difficulty}"' in index_html
+
+        assert '<select id="campaignPace" name="campaignPace"' in index_html
+        for pace in ("2", "3", "4", "5"):
+            assert f'value="{pace}"' in index_html
+            assert f"{pace} turns / hr" in index_html
+
+        assert 'id="tab-btn-builder"' in index_html
+        assert 'id="tab-btn-campaigns"' in index_html
+        assert 'id="tab-btn-published"' in index_html
+        assert 'id="saved-campaigns-search"' in index_html
+        assert 'id="published-campaigns-search"' in index_html

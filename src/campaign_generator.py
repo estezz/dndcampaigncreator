@@ -180,6 +180,21 @@ class CampaignGenerator:
         """this method uses AI and templates to create a DnD Campaign in HTML format"""
 
         prompt_context = dict(parameter_dict)
+        normalized_difficulty = _normalize_choice(
+            parameter_dict.get("campaignDifficulty"),
+            CAMPAIGN_DIFFICULTY_OPTIONS,
+            DEFAULT_CAMPAIGN_DIFFICULTY,
+        )
+        normalized_pace = _normalize_campaign_pace(
+            parameter_dict.get("campaignPace"),
+            DEFAULT_CAMPAIGN_PACE,
+        )
+        prompt_context["campaignDifficulty"] = normalized_difficulty
+        prompt_context["campaignDifficultyGuidance"] = CAMPAIGN_DIFFICULTY_GUIDANCE[
+            normalized_difficulty
+        ]
+        prompt_context["campaignPace"] = normalized_pace
+        prompt_context["campaignPaceGuidance"] = CAMPAIGN_PACE_GUIDANCE[normalized_pace]
         prompt_level = _parse_positive_int(
             parameter_dict.get("characterLevel"), fallback=1, maximum=20
         ) or 1
@@ -268,6 +283,8 @@ class CampaignGenerator:
             ("characterLevel", "Character Level"),
             ("numberOfSessions", "Number of Sessions"),
             ("numberOfHoursPerSession", "Hours Per Session"),
+            ("campaignDifficulty", "Campaign Difficulty"),
+            ("campaignPace", "Campaign Pace"),
             ("storyLine", "Story Line"),
         )
         for key, label in label_map:
@@ -301,6 +318,11 @@ class CampaignGenerator:
             updated_level
         )
 
+        difficulty_guidance = CAMPAIGN_DIFFICULTY_GUIDANCE[
+            new_inputs["campaignDifficulty"]
+        ]
+        pace_guidance = CAMPAIGN_PACE_GUIDANCE[new_inputs["campaignPace"]]
+
         prompt_with_instructions = (
             f"{UPDATE_CAMPAIGN_INPUTS_MARKER}\n"
             f"Revised starting inputs:\n"
@@ -309,6 +331,8 @@ class CampaignGenerator:
             f"- Character Level: {new_inputs['characterLevel']}\n"
             f"- Number of Sessions: {new_inputs['numberOfSessions']}\n"
             f"- Hours Per Session: {new_inputs['numberOfHoursPerSession']}\n"
+            f"- Campaign Difficulty: {new_inputs['campaignDifficulty']} ({difficulty_guidance})\n"
+            f"- Campaign Pace: {new_inputs['campaignPace']} turns per hour ({pace_guidance})\n"
             f"- Story Line: {new_inputs['storyLine']}\n\n"
             f"Changes from previous inputs:\n{changes_summary}\n\n"
             f"{open5e_guidance}\n\n"
@@ -1608,6 +1632,97 @@ UPDATE_CAMPAIGN_INPUTS_MARKER = (
 )
 _HTML_TAG_STRIP_RE = re.compile(r"<[^>]+>")
 
+CAMPAIGN_DIFFICULTY_OPTIONS: tuple[str, ...] = (
+    "Story",
+    "Easy",
+    "Medium",
+    "Hard",
+    "Deadly",
+)
+DEFAULT_CAMPAIGN_DIFFICULTY = "Medium"
+CAMPAIGN_DIFFICULTY_GUIDANCE: dict[str, str] = {
+    "Story": (
+        "Forgiving encounters with low lethality, generous narrative opportunities, "
+        "and emphasis on story and character moments over punishing combat math."
+    ),
+    "Easy": (
+        "Approachable encounters slightly below standard 5e challenge rating, "
+        "leaving plenty of room for creative solutions and recovery."
+    ),
+    "Medium": (
+        "Standard balanced D&D 5e challenge with a mix of manageable skirmishes "
+        "and dramatic boss encounters appropriate for the party's level."
+    ),
+    "Hard": (
+        "Tactical, demanding encounters with smart enemies, hazardous terrain, "
+        "resource pressure, and genuine risk of character unconsciousness."
+    ),
+    "Deadly": (
+        "Unforgiving, high-lethality encounters requiring clever tactics, "
+        "preparation, and retreat options, where mistakes carry severe consequences."
+    ),
+}
+
+CAMPAIGN_PACE_OPTIONS: tuple[int, ...] = (2, 3, 4, 5)
+DEFAULT_CAMPAIGN_PACE: int = 3
+_LEGACY_PACE_TO_TURNS_PER_HOUR: dict[str, int] = {
+    "slow": 2,
+    "balanced": 3,
+    "fast": 4,
+    "relentless": 5,
+}
+CAMPAIGN_PACE_GUIDANCE: dict[int, str] = {
+    2: (
+        "Slow, deliberate pace (~2 turns per hour) with unhurried exploration, "
+        "deep roleplay, layered mysteries, and generous downtime between story beats."
+    ),
+    3: (
+        "Balanced pace (~3 turns per hour) blending roleplay, investigation, "
+        "exploration, and combat evenly across each session."
+    ),
+    4: (
+        "Fast pace (~4 turns per hour) with brisk story momentum, tight scene "
+        "transitions, frequent action, and rapid plot progression."
+    ),
+    5: (
+        "Relentless pace (~5 turns per hour) driven by high-tempo urgency, "
+        "ticking clocks, escalating threats, and back-to-back encounters."
+    ),
+}
+
+
+def _normalize_campaign_pace(raw_value: object, fallback: int = DEFAULT_CAMPAIGN_PACE) -> int:
+    """Normalize campaign pace to an integer in turns per hour (2-5)."""
+    if raw_value is None or isinstance(raw_value, bool):
+        return fallback
+    if isinstance(raw_value, int):
+        return raw_value if raw_value in CAMPAIGN_PACE_OPTIONS else fallback
+    cleaned = str(raw_value).strip().lower()
+    if not cleaned:
+        return fallback
+    if cleaned in _LEGACY_PACE_TO_TURNS_PER_HOUR:
+        return _LEGACY_PACE_TO_TURNS_PER_HOUR[cleaned]
+    try:
+        parsed = int(cleaned)
+    except ValueError:
+        return fallback
+    return parsed if parsed in CAMPAIGN_PACE_OPTIONS else fallback
+
+
+def _normalize_choice(
+    raw_value: object,
+    allowed: tuple[str, ...],
+    fallback: str,
+) -> str:
+    """Return a canonical option from `allowed` matching `raw_value` case-insensitively."""
+    if raw_value is None:
+        return fallback
+    cleaned = str(raw_value).strip()
+    if not cleaned:
+        return fallback
+    lookup = {option.lower(): option for option in allowed}
+    return lookup.get(cleaned.lower(), fallback)
+
 
 def _plain_text(raw: object) -> str:
     if not isinstance(raw, str):
@@ -1695,12 +1810,34 @@ def normalize_campaign_inputs(
         or ""
     ).strip()
 
+    fallback_difficulty = _normalize_choice(
+        existing_orig.get("campaignDifficulty"),
+        CAMPAIGN_DIFFICULTY_OPTIONS,
+        DEFAULT_CAMPAIGN_DIFFICULTY,
+    )
+    difficulty = _normalize_choice(
+        params.get("campaignDifficulty"),
+        CAMPAIGN_DIFFICULTY_OPTIONS,
+        fallback_difficulty,
+    )
+
+    fallback_pace = _normalize_campaign_pace(
+        existing_orig.get("campaignPace"),
+        DEFAULT_CAMPAIGN_PACE,
+    )
+    pace = _normalize_campaign_pace(
+        params.get("campaignPace"),
+        fallback_pace,
+    )
+
     return {
         "campaignSetting": setting,
         "partySize": party_size,
         "characterLevel": character_level,
         "numberOfSessions": sessions,
         "numberOfHoursPerSession": hours,
+        "campaignDifficulty": difficulty,
+        "campaignPace": pace,
         "storyLine": story_line,
     }
 

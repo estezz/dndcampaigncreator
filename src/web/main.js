@@ -12,9 +12,17 @@ const realmMapCanvas = document.getElementById('realm-map-canvas');
 const dragonForgeCanvas = document.getElementById('dragon-forge-canvas');
 const d20RollReadout = document.getElementById('d20-roll-readout');
 const savedCampaignsList = document.getElementById('saved-campaigns-list');
+const savedCampaignsSearch = document.getElementById('saved-campaigns-search');
+const savedCampaignsCount = document.getElementById('saved-campaigns-count');
 const refreshCampaignsBtn = document.getElementById('refresh-campaigns-btn');
 const publishedCampaignsList = document.getElementById('published-campaigns-list');
+const publishedCampaignsSearch = document.getElementById('published-campaigns-search');
+const publishedCampaignsCount = document.getElementById('published-campaigns-count');
 const refreshPublishedBtn = document.getElementById('refresh-published-btn');
+const sidebarTabs = Array.from(document.querySelectorAll('[data-sidebar-tab]'));
+const sidebarPanels = Array.from(document.querySelectorAll('[data-sidebar-panel]'));
+const emptyOpenAiBtn = document.getElementById('empty-open-ai-btn');
+const emptyOpenCampaignsBtn = document.getElementById('empty-open-campaigns-btn');
 const workspaceLayout = document.getElementById('workspace-layout');
 const toggleInputsPaneBtn = document.getElementById('toggle-inputs-pane-btn');
 const storyPaneTitle = document.getElementById('story-pane-title');
@@ -55,6 +63,8 @@ const partySizeInput = document.getElementById('partySize');
 const characterLevelInput = document.getElementById('characterLevel');
 const numberOfSessionsInput = document.getElementById('numberOfSessions');
 const hoursPerSessionInput = document.getElementById('numberOfHoursPerSession');
+const campaignDifficultyInput = document.getElementById('campaignDifficulty');
+const campaignPaceInput = document.getElementById('campaignPace');
 const storyLineInput = document.getElementById('storyLine');
 
 const DEFAULT_FORM_INPUTS = {
@@ -63,11 +73,41 @@ const DEFAULT_FORM_INPUTS = {
     characterLevel: characterLevelInput ? characterLevelInput.value : '2',
     numberOfSessions: numberOfSessionsInput ? numberOfSessionsInput.value : '4',
     numberOfHoursPerSession: hoursPerSessionInput ? hoursPerSessionInput.value : '3',
+    campaignDifficulty: campaignDifficultyInput ? campaignDifficultyInput.value : 'Medium',
+    campaignPace: campaignPaceInput ? campaignPaceInput.value : '3',
     storyLine: storyLineInput ? storyLineInput.value : ''
 };
 
 let activeCampaignId = null;
 let cachedCampaigns = [];
+let cachedPublishedCampaigns = [];
+
+function switchSidebarTab(tabName) {
+    if (!tabName) {
+        return;
+    }
+    sidebarTabs.forEach((btn) => {
+        const isTarget = btn.getAttribute('data-sidebar-tab') === tabName;
+        btn.classList.toggle('is-active', isTarget);
+        btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+    });
+    sidebarPanels.forEach((panel) => {
+        const isTarget = panel.getAttribute('data-sidebar-panel') === tabName;
+        panel.classList.toggle('is-active', isTarget);
+    });
+    if (workspaceLayout && workspaceLayout.classList.contains('inputs-collapsed')) {
+        workspaceLayout.classList.remove('inputs-collapsed');
+        if (toggleInputsPaneBtn) {
+            toggleInputsPaneBtn.textContent = '← Hide Panel';
+        }
+    }
+}
+
+sidebarTabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+        switchSidebarTab(btn.getAttribute('data-sidebar-tab'));
+    });
+});
 
 const d20Roller = d20Canvas
     ? new RealisticD20Roller(d20Canvas, {
@@ -138,6 +178,22 @@ function populateFormInputs(inputs) {
     }
     if (hoursPerSessionInput && inputs.numberOfHoursPerSession !== undefined) {
         hoursPerSessionInput.value = String(inputs.numberOfHoursPerSession);
+    }
+    if (campaignDifficultyInput && inputs.campaignDifficulty !== undefined) {
+        const diffVal = String(inputs.campaignDifficulty);
+        const hasOption = Array.from(campaignDifficultyInput.options).some(
+            (opt) => opt.value === diffVal
+        );
+        campaignDifficultyInput.value = hasOption
+            ? diffVal
+            : DEFAULT_FORM_INPUTS.campaignDifficulty;
+    }
+    if (campaignPaceInput && inputs.campaignPace !== undefined) {
+        const paceVal = String(inputs.campaignPace);
+        const hasOption = Array.from(campaignPaceInput.options).some(
+            (opt) => opt.value === paceVal
+        );
+        campaignPaceInput.value = hasOption ? paceVal : DEFAULT_FORM_INPUTS.campaignPace;
     }
     if (storyLineInput && inputs.storyLine !== undefined) {
         storyLineInput.value = String(inputs.storyLine);
@@ -306,16 +362,42 @@ if (newCampaignBtn) {
     newCampaignBtn.addEventListener('click', () => {
         output.textContent = '';
         clearStoryPane(true);
+        switchSidebarTab('builder');
         if (campaignSettingInput) {
             campaignSettingInput.focus();
         }
     });
 }
 
+function toggleSidebarCollapsed() {
+    if (!workspaceLayout || !toggleInputsPaneBtn) {
+        return;
+    }
+    const collapsed = workspaceLayout.classList.toggle('inputs-collapsed');
+    toggleInputsPaneBtn.textContent = collapsed ? '→ Show Panel' : '← Hide Panel';
+}
+
 if (toggleInputsPaneBtn && workspaceLayout) {
-    toggleInputsPaneBtn.addEventListener('click', () => {
-        const collapsed = workspaceLayout.classList.toggle('inputs-collapsed');
-        toggleInputsPaneBtn.textContent = collapsed ? '→ Show Inputs' : '← Hide Inputs';
+    toggleInputsPaneBtn.addEventListener('click', toggleSidebarCollapsed);
+}
+
+document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+        const tag = (event.target && event.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+            return;
+        }
+        event.preventDefault();
+        toggleSidebarCollapsed();
+    }
+});
+
+if (emptyOpenCampaignsBtn) {
+    emptyOpenCampaignsBtn.addEventListener('click', () => {
+        switchSidebarTab('campaigns');
+        if (savedCampaignsSearch) {
+            savedCampaignsSearch.focus();
+        }
     });
 }
 
@@ -337,18 +419,41 @@ function renderSavedCampaigns(campaigns) {
     if (!savedCampaignsList) {
         return;
     }
-    cachedCampaigns = Array.isArray(campaigns) ? campaigns : [];
+    if (Array.isArray(campaigns)) {
+        cachedCampaigns = campaigns;
+    }
+    if (savedCampaignsCount) {
+        savedCampaignsCount.textContent = String(cachedCampaigns.length);
+    }
     savedCampaignsList.textContent = '';
 
     if (cachedCampaigns.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'saved-campaigns-empty';
-        empty.textContent = 'No saved campaigns yet. Generate one above to get started.';
+        empty.textContent = 'No saved campaigns yet. Use the Builder tab to generate one.';
         savedCampaignsList.appendChild(empty);
         return;
     }
 
-    cachedCampaigns.forEach((campaign) => {
+    const filterQuery = savedCampaignsSearch
+        ? savedCampaignsSearch.value.trim().toLowerCase()
+        : '';
+    const visibleCampaigns = filterQuery
+        ? cachedCampaigns.filter((c) => {
+              const hay = `${c.title || ''} ${c.setting || ''}`.toLowerCase();
+              return hay.includes(filterQuery);
+          })
+        : cachedCampaigns;
+
+    if (visibleCampaigns.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'saved-campaigns-empty';
+        empty.textContent = `No campaigns match "${savedCampaignsSearch.value.trim()}".`;
+        savedCampaignsList.appendChild(empty);
+        return;
+    }
+
+    visibleCampaigns.forEach((campaign) => {
         const card = document.createElement('div');
         card.className = 'saved-campaign-card';
         card.setAttribute('data-campaign-id', campaign.id);
@@ -360,8 +465,12 @@ function renderSavedCampaigns(campaigns) {
         info.className = 'saved-campaign-info';
 
         const title = document.createElement('div');
-        title.className = 'saved-campaign-title';
+        title.className = 'saved-campaign-title is-clickable';
+        title.title = 'Click to open campaign';
         title.textContent = campaign.title || 'Untitled Campaign';
+        title.addEventListener('click', () => {
+            openCampaignInStoryPane(campaign.id, campaign.title);
+        });
         if (campaign.published) {
             const pubBadge = document.createElement('span');
             pubBadge.className = 'campaign-published-badge';
@@ -626,13 +735,36 @@ function renderPublishedCampaigns(campaigns) {
     if (!publishedCampaignsList) {
         return;
     }
-    const list = Array.isArray(campaigns) ? campaigns : [];
+    if (Array.isArray(campaigns)) {
+        cachedPublishedCampaigns = campaigns;
+    }
+    if (publishedCampaignsCount) {
+        publishedCampaignsCount.textContent = String(cachedPublishedCampaigns.length);
+    }
     publishedCampaignsList.textContent = '';
+
+    if (cachedPublishedCampaigns.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'saved-campaigns-empty';
+        empty.textContent = 'No published campaigns yet. Click Publish on any of your campaigns so other users can play it!';
+        publishedCampaignsList.appendChild(empty);
+        return;
+    }
+
+    const filterQuery = publishedCampaignsSearch
+        ? publishedCampaignsSearch.value.trim().toLowerCase()
+        : '';
+    const list = filterQuery
+        ? cachedPublishedCampaigns.filter((c) => {
+              const hay = `${c.title || ''} ${c.setting || ''} ${c.publishedBy || ''}`.toLowerCase();
+              return hay.includes(filterQuery);
+          })
+        : cachedPublishedCampaigns;
 
     if (list.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'saved-campaigns-empty';
-        empty.textContent = 'No published campaigns yet. Click Publish on any of your campaigns so other users can play it!';
+        empty.textContent = `No published campaigns match "${publishedCampaignsSearch.value.trim()}".`;
         publishedCampaignsList.appendChild(empty);
         return;
     }
@@ -740,6 +872,12 @@ if (refreshCampaignsBtn) {
 }
 if (refreshPublishedBtn) {
     refreshPublishedBtn.addEventListener('click', () => loadPublishedCampaigns());
+}
+if (savedCampaignsSearch) {
+    savedCampaignsSearch.addEventListener('input', () => renderSavedCampaigns());
+}
+if (publishedCampaignsSearch) {
+    publishedCampaignsSearch.addEventListener('input', () => renderPublishedCampaigns());
 }
 
 loadCurrentUser();
@@ -1164,6 +1302,8 @@ async function sendStorylineBrainstormMessage(explicitText) {
                 characterLevel: characterLevelInput ? characterLevelInput.value : '2',
                 numberOfSessions: numberOfSessionsInput ? numberOfSessionsInput.value : '4',
                 numberOfHoursPerSession: hoursPerSessionInput ? hoursPerSessionInput.value : '3',
+                campaignDifficulty: campaignDifficultyInput ? campaignDifficultyInput.value : 'Medium',
+                campaignPace: campaignPaceInput ? campaignPaceInput.value : '3',
                 campaignTitle: getActiveCampaignTitleForWorkshop(),
                 isExistingCampaign: Boolean(activeCampaignId),
                 currentStoryLine: storyLineInput ? storyLineInput.value : '',
@@ -1221,6 +1361,12 @@ async function sendStorylineBrainstormMessage(explicitText) {
 
 if (openStorylineAiBtn) {
     openStorylineAiBtn.addEventListener('click', openStorylineModal);
+}
+if (emptyOpenAiBtn) {
+    emptyOpenAiBtn.addEventListener('click', () => {
+        switchSidebarTab('builder');
+        openStorylineModal();
+    });
 }
 if (closeStorylineModalBtn) {
     closeStorylineModalBtn.addEventListener('click', closeStorylineModal);
@@ -1280,6 +1426,7 @@ if (useStorylineDraftBtn) {
             campaignSettingInput.value = storylineSuggestedSetting;
         }
         closeStorylineModal();
+        switchSidebarTab('builder');
         storyLineInput.focus();
     });
 }

@@ -1665,12 +1665,25 @@ def autoplay_campaign_page(campaign_id: str):
         session["campaign.id"] = str(campaign_path)
 
     sessions_count, hours_per_session = _resolve_campaign_sessions_and_hours(campaign_dict)
+    orig_inputs = (
+        campaign_dict.get("originalInputs")
+        if isinstance(campaign_dict.get("originalInputs"), dict)
+        else {}
+    )
+    saved_pace = orig_inputs.get("campaignPace")
+    default_tph: int | str = "auto"
+    if (
+        isinstance(saved_pace, int)
+        and not isinstance(saved_pace, bool)
+        and MIN_TURNS_PER_HOUR <= saved_pace <= MAX_TURNS_PER_HOUR
+    ):
+        default_tph = saved_pace
     bootstrap_payload = {
         "heroes": campaign_dict.get("playerCharacters") or [],
         "monsters": campaign_dict.get("monsters") or [],
         "numberOfSessions": sessions_count,
         "hoursPerSession": hours_per_session,
-        "defaultTurnsPerHour": "auto",
+        "defaultTurnsPerHour": default_tph,
     }
     bootstrap_json = json.dumps(bootstrap_payload).replace("</", "<\\/")
 

@@ -49,10 +49,57 @@ class TestCampaignGenerator:
             == parameter_dict["numberOfHoursPerSession"]
         )
         assert original_inputs["storyLine"] == parameter_dict["storyLine"]
+        assert original_inputs["campaignDifficulty"] == "Medium"
+        assert original_inputs["campaignPace"] == 3
         assert campaign.json["partySize"] == parameter_dict["partySize"]
         assert campaign.json["characterLevel"] == parameter_dict["characterLevel"]
         assert len(campaign.json["playerCharacters"]) == parameter_dict["partySize"]
         assert isinstance(campaign.html, str) and campaign.json["title"] in campaign.html
+
+    def test_generate_campaign_includes_difficulty_and_pace_in_prompt_and_inputs(
+        self,
+        set_test_env: None,
+    ) -> None:
+        """Verify difficulty and pace (turns/hr) dropdown values normalize and reach the AI prompt."""
+        generator = CampaignGenerator()
+        captured_prompts: list[str] = []
+        original_generate_text = generator.text_client.generate_text
+
+        def _capture_generate_text(prompt: str, schema: dict | None = None) -> str:
+            captured_prompts.append(prompt)
+            return original_generate_text(prompt=prompt, schema=schema)
+
+        generator.text_client.generate_text = _capture_generate_text  # type: ignore[method-assign]
+
+        parameter_dict = {
+            "campaignSetting": "Ravenloft",
+            "partySize": 4,
+            "characterLevel": 3,
+            "numberOfSessions": 3,
+            "numberOfHoursPerSession": 3,
+            "campaignDifficulty": "deadly",
+            "campaignPace": "5",
+            "storyLine": "Escape the mist-shrouded fortress before dawn.",
+        }
+
+        campaign = generator.generate_campaign(parameter_dict)
+
+        assert campaign.json["originalInputs"]["campaignDifficulty"] == "Deadly"
+        assert campaign.json["originalInputs"]["campaignPace"] == 5
+        assert captured_prompts
+        assert "Campaign difficulty: Deadly" in captured_prompts[0]
+        assert "Campaign pace: 5 turns per hour" in captured_prompts[0]
+
+        normalized_legacy = campaign_generator_utils.normalize_campaign_inputs(
+            {"campaignPace": "slow"}
+        )
+        assert normalized_legacy["campaignPace"] == 2
+
+        normalized_invalid = campaign_generator_utils.normalize_campaign_inputs(
+            {"campaignDifficulty": "invalid", "campaignPace": "99"}
+        )
+        assert normalized_invalid["campaignDifficulty"] == "Medium"
+        assert normalized_invalid["campaignPace"] == 3
 
     def test_string_to_json_with_json(self):
         """test the string_to_json method"""

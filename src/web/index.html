@@ -6,87 +6,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>D&amp;D Campaign Generator</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap" rel="stylesheet">
 </head>
 
 <body>
     <div id="workspace-layout" class="workspace-layout">
-        <!-- LEFT PANE: Starting Inputs & Saved Campaigns -->
+        <!-- LEFT PANE: Compact Tabbed Workspace (Builder, My Campaigns, Published) -->
         <aside id="inputs-pane" class="inputs-pane" aria-label="Campaign Starting Inputs">
             <div class="inputs-pane-header">
-                <h1>D&amp;D Campaign Creator</h1>
-                <p class="inputs-pane-subtitle">Configure your starting inputs or open a saved campaign</p>
-                <div id="user-account-bar" class="user-account-bar" style="display: none;">
-                    <span class="user-account-label">Signed in as <strong id="user-account-name"></strong></span>
-                    <button type="button" id="logout-btn" class="user-logout-btn">Log Out</button>
+                <div class="brand-row">
+                    <h1>D&amp;D Campaign Creator</h1>
+                    <div id="user-account-bar" class="user-account-bar" style="display: none;">
+                        <span class="user-account-label" title="Signed-in user"><strong id="user-account-name"></strong></span>
+                        <button type="button" id="logout-btn" class="user-logout-btn" title="Log Out">Log Out</button>
+                    </div>
                 </div>
             </div>
 
             <div id="editing-mode-banner" class="editing-mode-banner" style="display: none;">
                 <div class="editing-mode-info">
-                    <span class="editing-mode-badge">Editing Current Campaign</span>
+                    <span class="editing-mode-badge">Editing</span>
                     <strong id="editing-mode-title" class="editing-mode-title"></strong>
-                    <span class="editing-mode-hint">Changing inputs below updates this campaign in place.</span>
                 </div>
-                <button type="button" id="new-campaign-btn" class="new-campaign-btn">+ New Campaign</button>
+                <button type="button" id="new-campaign-btn" class="new-campaign-btn" title="Start a fresh campaign">+ New</button>
             </div>
 
-            <form id="adventure-form">
-                <div class="full-width">
-                    <label for="campaignSetting">Campaign Setting:</label>
-                    <textarea id="campaignSetting" name="campaignSetting" rows="3" required>Forgotten Realms</textarea>
-                </div>
-                <div class="inputs-grid-2x2 full-width">
-                    <div>
-                        <label for="partySize">Party Size:</label>
-                        <input type="number" id="partySize" name="partySize" min="1" max="10" value="4" required>
-                    </div>
-                    <div>
-                        <label for="characterLevel">Character Level:</label>
-                        <input type="number" id="characterLevel" name="characterLevel" min="1" max="20" value="2" required>
-                    </div>
-                    <div>
-                        <label for="numberOfSessions">Sessions:</label>
-                        <input type="number" id="numberOfSessions" name="numberOfSessions" min="1" value="4" required>
-                    </div>
-                    <div>
-                        <label for="numberOfHoursPerSession">Hours / Session:</label>
-                        <input type="number" id="numberOfHoursPerSession" name="numberOfHoursPerSession" min="1" value="3"
-                            required>
-                    </div>
-                </div>
-                <div class="full-width">
-                    <div class="storyline-label-row">
-                        <label for="storyLine">Story Line:</label>
-                        <button type="button" id="open-storyline-ai-btn" class="storyline-ai-btn">&#10024; Brainstorm with AI</button>
-                    </div>
-                    <textarea id="storyLine" name="storyLine" rows="6" required>The players are members of a small, isolated village nestled on the edge of a vast, ancient forest. The village has always lived in relative peace, protected by the forest's natural barriers and the goodwill of the local spirits. However, this peace is shattered when a mysterious blight begins to spread from the heart of the woods, causing crops to wither, animals to fall sick, and a creeping dread to settle over the community.</textarea>
-                </div>
-                <div class="full-width">
-                    <button class="dragon-btn" id="generate-button" type="submit">
-                        <span class="dragon-scales"></span>
-                        <span class="btn-text">Awaken the Dragon</span>
-                    </button>
-                </div>
-            </form>
+            <nav class="sidebar-tabs" role="tablist" aria-label="Workspace panels">
+                <button type="button" id="tab-btn-builder" class="sidebar-tab is-active" role="tab" aria-selected="true" aria-controls="sidebar-panel-builder" data-sidebar-tab="builder">
+                    <span>Builder</span>
+                </button>
+                <button type="button" id="tab-btn-campaigns" class="sidebar-tab" role="tab" aria-selected="false" aria-controls="saved-campaigns-section" data-sidebar-tab="campaigns">
+                    <span>My Campaigns</span>
+                    <span id="saved-campaigns-count" class="sidebar-tab-badge">0</span>
+                </button>
+                <button type="button" id="tab-btn-published" class="sidebar-tab" role="tab" aria-selected="false" aria-controls="published-campaigns-section" data-sidebar-tab="published">
+                    <span>Published</span>
+                    <span id="published-campaigns-count" class="sidebar-tab-badge">0</span>
+                </button>
+            </nav>
 
-            <p class="output" aria-live="polite"></p>
+            <div id="sidebar-panel-builder" class="sidebar-panel is-active" role="tabpanel" aria-labelledby="tab-btn-builder" data-sidebar-panel="builder">
+                <form id="adventure-form">
+                    <div class="full-width">
+                        <label for="campaignSetting">Campaign Setting</label>
+                        <textarea id="campaignSetting" name="campaignSetting" rows="2" required>Forgotten Realms</textarea>
+                    </div>
+                    <div class="inputs-grid-4col full-width">
+                        <div>
+                            <label for="partySize">Party</label>
+                            <input type="number" id="partySize" name="partySize" min="1" max="10" value="4" required>
+                        </div>
+                        <div>
+                            <label for="characterLevel">Level</label>
+                            <input type="number" id="characterLevel" name="characterLevel" min="1" max="20" value="2" required>
+                        </div>
+                        <div>
+                            <label for="numberOfSessions">Sessions</label>
+                            <input type="number" id="numberOfSessions" name="numberOfSessions" min="1" value="4" required>
+                        </div>
+                        <div>
+                            <label for="numberOfHoursPerSession">Hrs/Sess</label>
+                            <input type="number" id="numberOfHoursPerSession" name="numberOfHoursPerSession" min="1" value="3"
+                                required>
+                        </div>
+                    </div>
+                    <div class="inputs-grid-2x2 full-width">
+                        <div>
+                            <label for="campaignDifficulty">Difficulty</label>
+                            <select id="campaignDifficulty" name="campaignDifficulty" required>
+                                <option value="Story">Story (Low Lethality)</option>
+                                <option value="Easy">Easy</option>
+                                <option value="Medium" selected>Medium (Balanced)</option>
+                                <option value="Hard">Hard (Tactical)</option>
+                                <option value="Deadly">Deadly (Unforgiving)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="campaignPace">Pace (Turns/Hr)</label>
+                            <select id="campaignPace" name="campaignPace" required>
+                                <option value="2">2 turns / hr (Slow &amp; Deep RP)</option>
+                                <option value="3" selected>3 turns / hr (Balanced)</option>
+                                <option value="4">4 turns / hr (Fast &amp; Action-Forward)</option>
+                                <option value="5">5 turns / hr (Relentless)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="full-width storyline-field-group">
+                        <div class="storyline-label-row">
+                            <label for="storyLine">Story Line</label>
+                            <button type="button" id="open-storyline-ai-btn" class="storyline-ai-btn">&#10024; Brainstorm with AI</button>
+                        </div>
+                        <textarea id="storyLine" name="storyLine" rows="5" required>The players are members of a small, isolated village nestled on the edge of a vast, ancient forest. The village has always lived in relative peace, protected by the forest's natural barriers and the goodwill of the local spirits. However, this peace is shattered when a mysterious blight begins to spread from the heart of the woods, causing crops to wither, animals to fall sick, and a creeping dread to settle over the community.</textarea>
+                    </div>
+                    <div class="full-width form-submit-row">
+                        <button class="dragon-btn" id="generate-button" type="submit">
+                            <span class="dragon-scales"></span>
+                            <span class="btn-text">Awaken the Dragon</span>
+                        </button>
+                    </div>
+                </form>
 
-            <section id="saved-campaigns-section" class="saved-campaigns" aria-labelledby="saved-campaigns-heading">
-                <div class="saved-campaigns-header">
-                    <h2 id="saved-campaigns-heading">Previously Worked On Campaigns</h2>
-                    <button type="button" id="refresh-campaigns-btn" class="saved-campaigns-refresh">Refresh</button>
+                <p class="output" aria-live="polite"></p>
+            </div>
+
+            <section id="saved-campaigns-section" class="saved-campaigns sidebar-panel" role="tabpanel" aria-labelledby="tab-btn-campaigns" data-sidebar-panel="campaigns">
+                <h2 id="saved-campaigns-heading" class="sr-only">Previously Worked On Campaigns</h2>
+                <div class="saved-campaigns-toolbar">
+                    <input type="search" id="saved-campaigns-search" class="sidebar-search-input" placeholder="Filter my campaigns..." aria-label="Filter my campaigns">
+                    <button type="button" id="refresh-campaigns-btn" class="saved-campaigns-refresh" title="Refresh saved campaigns">&#8635;</button>
                 </div>
                 <div id="saved-campaigns-list" class="saved-campaigns-list">
                     <p class="saved-campaigns-empty">Loading saved campaigns...</p>
                 </div>
             </section>
 
-            <section id="published-campaigns-section" class="saved-campaigns published-campaigns" aria-labelledby="published-campaigns-heading">
-                <div class="saved-campaigns-header">
-                    <h2 id="published-campaigns-heading">&#127760; Published Campaigns</h2>
-                    <button type="button" id="refresh-published-btn" class="saved-campaigns-refresh">Refresh</button>
+            <section id="published-campaigns-section" class="saved-campaigns published-campaigns sidebar-panel" role="tabpanel" aria-labelledby="tab-btn-published" data-sidebar-panel="published">
+                <h2 id="published-campaigns-heading" class="sr-only">Published Campaigns</h2>
+                <div class="saved-campaigns-toolbar">
+                    <input type="search" id="published-campaigns-search" class="sidebar-search-input" placeholder="Filter published campaigns..." aria-label="Filter published campaigns">
+                    <button type="button" id="refresh-published-btn" class="saved-campaigns-refresh" title="Refresh published campaigns">&#8635;</button>
                 </div>
                 <div id="published-campaigns-list" class="saved-campaigns-list">
                     <p class="saved-campaigns-empty">Loading published campaigns...</p>
@@ -98,12 +137,12 @@
         <section id="story-pane" class="story-pane" aria-label="Campaign Story">
             <header class="story-pane-header">
                 <div class="story-pane-header-left">
-                    <button type="button" id="toggle-inputs-pane-btn" class="pane-toggle-btn" title="Hide or show the starting inputs pane">&larr; Hide Inputs</button>
+                    <button type="button" id="toggle-inputs-pane-btn" class="pane-toggle-btn" title="Hide or show the sidebar (Ctrl+B)">&larr; Hide Panel</button>
                     <h2 id="story-pane-title" class="story-pane-title">Campaign Story</h2>
                 </div>
                 <div id="story-pane-actions" class="story-pane-actions" style="display: none;">
                     <a id="story-pane-play-link" class="story-pane-btn story-pane-btn-play" href="#">&#9876; Play</a>
-                    <a id="story-pane-autoplay-link" class="story-pane-btn story-pane-btn-autoplay" href="#" title="Have AI play the campaign in memory and download as PDF">&#128220; AI Auto-Play PDF</a>
+                    <a id="story-pane-autoplay-link" class="story-pane-btn story-pane-btn-autoplay" href="#" title="Have AI play the campaign in memory and download as PDF">&#128220; Auto-Play PDF</a>
                     <button type="button" id="story-pane-publish-btn" class="story-pane-btn story-pane-btn-publish" title="Publish this campaign so any user can play it">&#127760; Publish</button>
                     <a id="story-pane-pdf-link" class="story-pane-btn" href="#">PDF</a>
                     <a id="story-pane-full-link" class="story-pane-btn" href="#" target="_blank" rel="noopener">Full Page &#8599;</a>
@@ -166,10 +205,14 @@
                         <div class="story-pane-empty-icon">&#9876;</div>
                         <h3>Your Campaign Story Appears Here</h3>
                         <p>
-                            Set up your world, party size, level, and story line in the left pane (or brainstorm one with AI), then click <strong>Awaken the Dragon</strong> to generate your adventure.
+                            Configure your world, party, difficulty, pace, and story line in the <strong>Builder</strong> tab, then click <strong>Awaken the Dragon</strong>.
                         </p>
+                        <div class="story-pane-empty-actions">
+                            <button type="button" id="empty-open-ai-btn" class="empty-action-btn empty-action-btn-primary">&#10024; Brainstorm Story Line</button>
+                            <button type="button" id="empty-open-campaigns-btn" class="empty-action-btn">Browse My Campaigns</button>
+                        </div>
                         <p class="story-pane-empty-hint">
-                            You can also click <strong>Open</strong> on any previously worked on campaign in the left pane to view, edit, export, or play it right here.
+                            Tip: Press <kbd>Ctrl+B</kbd> anytime to toggle the sidebar for full-width reading.
                         </p>
                     </div>
                 </div>
@@ -315,7 +358,7 @@
 
     <script src="https://unpkg.com/markdown-it@8.4.2/dist/markdown-it.min.js"></script>
     <script src="https://unpkg.com/base64-js@1.3.0/base64js.min.js"></script>
-    <script type="module" src="/main.js?v=5"></script>
+    <script type="module" src="/main.js?v=8"></script>
 </body>
 
 </html>

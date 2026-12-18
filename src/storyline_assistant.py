@@ -109,6 +109,8 @@ class StorylineAssistant:
         level = str(ctx.get("characterLevel") or "2").strip()
         sessions = str(ctx.get("numberOfSessions") or "4").strip()
         hours = str(ctx.get("numberOfHoursPerSession") or "3").strip()
+        difficulty = str(ctx.get("campaignDifficulty") or "Medium").strip()
+        pace = str(ctx.get("campaignPace") or "3").strip()
         current_storyline = str(ctx.get("currentStoryLine") or "").strip()
         current_draft = str(ctx.get("currentDraft") or "").strip()
         campaign_title = str(ctx.get("campaignTitle") or "").strip()
@@ -142,6 +144,8 @@ class StorylineAssistant:
             f"- Setting: {setting}\n"
             f"- Party Size: {party_size} players at Level {level}\n"
             f"- Scope: {sessions} sessions ({hours} hours each)\n"
+            f"- Campaign Difficulty: {difficulty}\n"
+            f"- Campaign Pace: {pace} turns per hour\n"
             f"- Current Story Line Draft: {draft_context}\n\n"
             f"CONVERSATION SO FAR:\n{history_block}\n\n"
             f"LATEST DM MESSAGE: {cleaned_message}\n\n"
